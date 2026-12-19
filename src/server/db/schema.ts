@@ -100,6 +100,11 @@ export const qrCodes = createTable("qr_codes", {
   shortCode: varchar("short_code", { length: 255 }).unique(),
   targetUrl: text("target_url"),
   scanCount: integer("scan_count").default(0).notNull(),
+  /** A small image shown in the middle of the code, as a data: URL. */
+  logo: text("logo"),
+  /** Dynamic codes only: a paused or ended code shows a notice instead of redirecting. */
+  paused: boolean("paused").default(false).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
 });
 
 // One row per scan of a dynamic code. No IP addresses or user agents are
@@ -126,6 +131,11 @@ export const multiPageSets = createTable("multi_page_sets", {
     .references(() => users.id, { onDelete: "cascade" }),
   title: varchar("title", { length: 255 }).notNull(),
   shortCode: varchar("short_code", { length: 255 }).unique().notNull(),
+  /** Optional custom address, /m/<slug>. The short code keeps working too. */
+  slug: varchar("slug", { length: 40 }).unique(),
+  bio: varchar("bio", { length: 160 }),
+  /** Profile photo as a data: URL. */
+  avatar: text("avatar"),
   backgroundColor: varchar("background_color", { length: 7 }).default("#F9FAFB").notNull(),
   buttonColor: varchar("button_color", { length: 7 }).default("#FFFFFF").notNull(),
   buttonHoverColor: varchar("button_hover_color", { length: 7 }).default("#4F46E5").notNull(),
@@ -146,6 +156,7 @@ export const multiPageItems = createTable("multi_page_items", {
   label: varchar("label", { length: 255 }).notNull(),
   url: text("url").notNull(),
   sortOrder: integer("sort_order").default(0).notNull(),
+  clickCount: integer("click_count").default(0).notNull(),
 });
 
 // --- Relationships ---

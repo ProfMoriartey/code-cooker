@@ -36,6 +36,13 @@
       "when": 1797687991548,
       "tag": "0004_scan_history",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797690077162,
+      "tag": "0005_links_and_logos",
+      "breakpoints": true
     }
   ]
 }
