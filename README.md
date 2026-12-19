@@ -42,6 +42,20 @@ pnpm db:push
 pnpm dev
 ```
 
+## Tests
+
+```bash
+npm test
+```
+
+Unit tests always run. The database tests (scan redirects, ownership checks) run when `TEST_DATABASE_URL` points at an empty Postgres database you don't mind being wiped:
+
+```bash
+TEST_DATABASE_URL=postgresql://postgres@localhost:5432/detour_test npm test
+```
+
+GitHub Actions runs lint, type checks and all tests on every push.
+
 ## Updating the database
 
 Schema changes ship as migrations in `drizzle/`. After pulling, apply them to your database (production too) before deploying:

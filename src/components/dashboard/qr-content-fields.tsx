@@ -5,6 +5,7 @@ import { AtSign, Link2, MessageSquare, Phone, Type, Wifi, type LucideIcon } from
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 import { QrCodeType } from "~/lib/types";
+import { wifiPayload } from "~/lib/wifi";
 import { cn } from "~/lib/utils";
 
 export const typeMeta: Record<QrCodeType, { label: string; icon: LucideIcon }> = {
@@ -66,8 +67,6 @@ function Field({ label, hint, htmlFor, children }: { label: string; hint?: strin
   );
 }
 
-const wifiEscape = (s: string) => s.replace(/([\\;,:"])/g, "\\$1");
-
 /**
  * Inputs for the chosen content type. Reports the finished string that goes
  * into the code (for example a full WIFI:… or mailto:… value).
@@ -118,9 +117,7 @@ export function QrContentFields({ type, onChange }: { type: QrCodeType; onChange
         break;
       }
       case QrCodeType.WIFI:
-        value = f.ssid
-          ? `WIFI:T:${f.security};S:${wifiEscape(f.ssid)};P:${f.security === "nopass" ? "" : wifiEscape(f.password)};H:${f.hidden};;`
-          : "";
+        value = wifiPayload(f);
         break;
     }
     onChange(value);
