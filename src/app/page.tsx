@@ -11,8 +11,8 @@ import {
 import { Brand } from "~/components/brand";
 import { HeaderAuth } from "~/components/landing/header-auth";
 import { RouteDemo } from "~/components/landing/route-demo";
-import { LinkPageView, PhoneFrame } from "~/components/link-page/link-page-view";
-import { QrCode } from "~/components/qr/qr-code";
+import { LinkPageDemo, Reveal, StickerShuffle } from "~/components/landing/motion";
+import { PhoneFrame } from "~/components/link-page/link-page-view";
 import { Button } from "~/components/ui/button";
 import { site } from "~/lib/site";
 
@@ -26,9 +26,9 @@ const contentTypes = [
 ];
 
 const stickers = [
-  { fg: "#102019", bg: "#FFFFFF", rotate: "-4deg", value: "https://example.com/menu" },
-  { fg: "#FFFFFF", bg: "#0B6E4F", rotate: "3deg", value: "WIFI:S:Studio;T:WPA;P:example;H:false;" },
-  { fg: "#5A2A0C", bg: "#F2B705", rotate: "-1deg", value: "mailto:hello@example.com" },
+  { fg: "#102019", bg: "#FFFFFF", value: "https://example.com/menu" },
+  { fg: "#FFFFFF", bg: "#0B6E4F", value: "WIFI:S:Studio;T:WPA;P:example;H:false;" },
+  { fg: "#5A2A0C", bg: "#F2B705", value: "mailto:hello@example.com" },
 ];
 
 const examplePage = {
@@ -92,25 +92,11 @@ export default function HomePage() {
         <section className="border-t border-line bg-surface">
           <div className="mx-auto grid w-full max-w-[1200px] gap-14 px-5 py-20 sm:px-8 lg:grid-cols-2 lg:items-center lg:gap-20 lg:py-28">
             <div className="order-2 flex justify-center lg:order-1" aria-hidden="true">
-              <div className="relative flex items-end">
-                {stickers.map((s, i) => (
-                  <div
-                    key={s.value}
-                    className="qr-tile w-[30vw] max-w-[170px] p-2"
-                    style={{
-                      rotate: s.rotate,
-                      marginLeft: i === 0 ? 0 : "-1.25rem",
-                      marginBottom: i === 1 ? "2.5rem" : 0,
-                      zIndex: i === 1 ? 2 : 1,
-                      background: s.bg,
-                    }}
-                  >
-                    <QrCode value={s.value} foreground={s.fg} background={s.bg} />
-                  </div>
-                ))}
-              </div>
+              <Reveal>
+                <StickerShuffle stickers={stickers} />
+              </Reveal>
             </div>
-            <div className="order-1 lg:order-2">
+            <Reveal className="order-1 lg:order-2">
               <h2 className="text-3xl leading-tight font-bold tracking-[-0.02em] text-balance sm:text-[2.6rem]">
                 Anything a phone can open, in your colors.
               </h2>
@@ -119,8 +105,8 @@ export default function HomePage() {
                 or SVG for print.
               </p>
               <ul className="mt-10 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-                {contentTypes.map(({ icon: Icon, name, example }) => (
-                  <li key={name} className="flex gap-3">
+                {contentTypes.map(({ icon: Icon, name, example }, i) => (
+                  <Reveal as="li" key={name} delay={150 + i * 90} className="flex gap-3">
                     <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-route-wash text-route">
                       <Icon className="size-[18px]" aria-hidden="true" />
                     </span>
@@ -128,16 +114,16 @@ export default function HomePage() {
                       <span className="block font-semibold">{name}</span>
                       <span className="block text-sm text-ink-2">{example}</span>
                     </span>
-                  </li>
+                  </Reveal>
                 ))}
               </ul>
-            </div>
+            </Reveal>
           </div>
         </section>
 
         {/* Link pages. */}
         <section className="mx-auto grid w-full max-w-[1200px] items-center gap-14 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-20 lg:py-28">
-          <div>
+          <Reveal>
             <h2 className="text-3xl leading-tight font-bold tracking-[-0.02em] text-balance sm:text-[2.6rem]">
               One link that holds all your other links.
             </h2>
@@ -151,7 +137,7 @@ export default function HomePage() {
                 <dt className="font-semibold">Its own short address</dt>
                 <dd className="mt-1 text-ink-2">
                   Every page lives at <span className="font-mono text-[0.92em] text-ink">/m/</span>{" "}
-                  plus a short code.
+                  plus a short code, or a name you choose.
                 </dd>
               </div>
               <div>
@@ -161,16 +147,18 @@ export default function HomePage() {
                 </dd>
               </div>
             </dl>
-          </div>
-          <PhoneFrame>
-            <LinkPageView {...examplePage} compact interactive={false} />
-          </PhoneFrame>
+          </Reveal>
+          <Reveal delay={150}>
+            <PhoneFrame>
+              <LinkPageDemo {...examplePage} />
+            </PhoneFrame>
+          </Reveal>
         </section>
 
         {/* Close. */}
         <section className="bg-route text-on-route">
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-5 py-20 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:py-24">
-            <div className="max-w-2xl">
+            <Reveal className="max-w-2xl">
               <h2 className="text-3xl leading-tight font-bold tracking-[-0.02em] text-balance sm:text-5xl">
                 Free to use. Open to read, change and host yourself.
               </h2>
@@ -178,7 +166,7 @@ export default function HomePage() {
                 The whole app is on GitHub: Next.js, Postgres and Auth.js. Run your own copy, or
                 sign in and start making codes here.
               </p>
-            </div>
+            </Reveal>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg" className="bg-surface text-route-deep shadow-none hover:bg-route-wash">
                 <Link href="/signin">Sign in to start</Link>

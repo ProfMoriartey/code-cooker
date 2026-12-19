@@ -62,6 +62,8 @@ interface LinkPageViewProps {
   compact?: boolean;
   /** Previews render spans, not live links. */
   interactive?: boolean;
+  /** Index of a link to show as pressed, for demos. */
+  highlight?: number | null;
   footer?: React.ReactNode;
   className?: string;
 }
@@ -78,6 +80,7 @@ export function LinkPageView({
   avatar,
   compact = false,
   interactive = true,
+  highlight = null,
   footer,
   className,
 }: LinkPageViewProps) {
@@ -140,6 +143,7 @@ export function LinkPageView({
             const cls = cn(
               "group relative flex w-full items-center justify-center rounded-2xl border border-black/[0.06] bg-[var(--btn-bg)] text-center font-medium shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition-[background-color,color,transform] duration-200",
               "hover:bg-[var(--btn-hover)] hover:text-[var(--btn-hover-text)] motion-safe:hover:-translate-y-0.5",
+              i === highlight && "bg-[var(--btn-hover)] text-[var(--btn-hover-text)] motion-safe:-translate-y-0.5",
               compact ? "min-h-10 px-9 py-2 text-[13px]" : "min-h-14 px-12 py-3 text-base",
             );
             const inner = (
@@ -148,6 +152,7 @@ export function LinkPageView({
                   aria-hidden="true"
                   className={cn(
                     "absolute opacity-60 group-hover:opacity-100",
+                    i === highlight && "opacity-100",
                     compact ? "left-3 size-4" : "left-4 size-5",
                   )}
                 />

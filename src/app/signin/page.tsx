@@ -42,7 +42,7 @@ export default async function SignInPage({
     <main className="grid min-h-screen place-items-center bg-paper px-5 py-16 text-ink">
       <div className="w-full max-w-sm">
         <Link href="/" rel="home" className="inline-flex rounded-md" aria-label={`${site.name} home`}>
-          <BrandMark className="size-9 text-route" />
+          <BrandMark className="h-9 w-[69px] text-route" />
         </Link>
         <h1 className="mt-6 text-3xl font-bold tracking-[-0.02em]">Sign in to {site.name}</h1>
         <p className="mt-2 text-ink-2">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { useInView, usePrefersReducedMotion } from "~/components/landing/motion";
 import { FileText, Instagram, Layers } from "lucide-react";
 import { QrCode } from "~/components/qr/qr-code";
 import { site } from "~/lib/site";
@@ -42,22 +43,45 @@ type DestId = (typeof destinations)[number]["id"];
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
+/** How long each destination shows before the demo moves on by itself. */
+const STEP_MS = 3000;
+
 /**
  * The landing page's one interactive moment: a printed code on the left,
  * three places it could send people on the right. Choosing a destination
- * redraws the route; the code itself never changes.
+ * redraws the route; the code itself never changes. It moves on to the next
+ * destination every few seconds while it's on screen.
  */
 export function RouteDemo() {
   const [active, setActive] = useState<DestId>("menu");
   const [origin, setOrigin] = useState("");
+  // Bumped on every manual choice, so the timer starts over even on the same stop.
+  const [round, setRound] = useState(0);
   const groupId = useId();
+  const [ref, inView] = useInView<HTMLElement>(0.3);
+  const reduceMotion = usePrefersReducedMotion();
+  const autoplay = inView && !reduceMotion;
 
   useEffect(() => setOrigin(window.location.origin), []);
+
+  useEffect(() => {
+    if (!autoplay) return;
+    const timer = setTimeout(() => {
+      const i = destinations.findIndex((d) => d.id === active);
+      setActive(destinations[(i + 1) % destinations.length]!.id);
+    }, STEP_MS);
+    return () => clearTimeout(timer);
+  }, [active, round, autoplay]);
+
+  const choose = (id: DestId) => {
+    setActive(id);
+    setRound((r) => r + 1);
+  };
 
   const current = destinations.find((d) => d.id === active)!;
 
   return (
-    <figure className="w-full">
+    <figure ref={ref} className="w-full">
       <div
         className="@container relative w-full overflow-hidden rounded-[20px] border border-line bg-surface"
         style={{ aspectRatio: `${W} / ${H}` }}
@@ -102,6 +126,18 @@ export function RouteDemo() {
             strokeLinejoin="round"
           />
 
+          {/* A scan travelling to the destination, once the route has drawn. */}
+          <path
+            key={`${current.id}-dot`}
+            className="route-dot"
+            d={current.path}
+            pathLength={100}
+            fill="none"
+            stroke="var(--color-signal)"
+            strokeWidth="9"
+            strokeLinecap="round"
+          />
+
           <circle cx={ORIGIN.x} cy={ORIGIN.y} r="7" fill="var(--color-route)" />
 
           {destinations.map((d) => {
@@ -124,9 +160,10 @@ export function RouteDemo() {
 
         {/* The printed code: identical whichever destination is chosen. */}
         <div
-          className="qr-tile absolute p-2"
+          className="qr-tile absolute overflow-hidden p-2"
           style={{ left: pct(24, W), top: pct(40, H), width: pct(160, W) }}
         >
+          <span key={`${current.id}-${round}`} className="scan-sweep" aria-hidden="true" />
           <QrCode
             value={origin || "https://example.com"}
             foreground="#102019"
@@ -143,7 +180,7 @@ export function RouteDemo() {
               type="button"
               tabIndex={-1}
               aria-hidden="true"
-              onClick={() => setActive(d.id)}
+              onClick={() => choose(d.id)}
               className={cn(
                 "absolute hidden -translate-y-1/2 flex-col items-start rounded-lg px-2.5 py-1.5 text-left transition-colors sm:flex",
                 on ? "bg-route-wash" : "hover:bg-paper",
@@ -174,20 +211,28 @@ export function RouteDemo() {
                 type="button"
                 role="radio"
                 aria-checked={on}
-                onClick={() => setActive(d.id)}
+                onClick={() => choose(d.id)}
                 className={cn(
-                  "flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-sm font-medium whitespace-nowrap transition-colors sm:px-3",
+                  "relative flex min-w-0 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-1.5 py-2 text-sm font-medium whitespace-nowrap transition-colors sm:px-3",
                   on ? "bg-route text-on-route" : "text-ink-2 hover:bg-paper hover:text-ink",
                 )}
               >
                 <Icon className="hidden size-4 shrink-0 min-[360px]:block" aria-hidden="true" />
                 {d.name}
+                {on && autoplay && (
+                  <span
+                    key={round}
+                    className="step-timer"
+                    style={{ animationDuration: `${STEP_MS}ms` }}
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}
         </div>
         <figcaption className="text-sm text-ink-2">
-          Example. Change the destination and the printed code stays the same.
+          Example. The destination changes and the printed code stays the same.
         </figcaption>
       </div>
     </figure>

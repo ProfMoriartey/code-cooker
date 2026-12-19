@@ -236,7 +236,102 @@
   animation: stop-in 500ms var(--ease-route) 650ms both;
 }
 
+/* A scan dot runs along the drawn route, again and again. */
+@keyframes route-dot {
+  0% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0;
+  }
+}
+.route-dot {
+  stroke-dasharray: 0.01 200;
+  animation: route-dot 1500ms var(--ease-route) 900ms infinite both;
+}
+
+/* A scanner line passes over the code each time the destination changes. */
+@keyframes scan-sweep {
+  from {
+    transform: translateY(-100%);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100%);
+    opacity: 0.2;
+  }
+}
+.scan-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in oklab, var(--color-route) 18%, transparent) 70%,
+    color-mix(in oklab, var(--color-signal) 85%, transparent) 96%,
+    transparent 100%
+  );
+  animation: scan-sweep 1100ms ease-in-out both;
+}
+
+/* The active hero button fills up until the demo moves on. */
+@keyframes step-timer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.step-timer {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: var(--color-signal);
+  transform-origin: left;
+  animation: step-timer 3000ms linear both;
+}
+
+/* Sections ease in as they scroll into view. */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 700ms var(--ease-route),
+    transform 700ms var(--ease-route);
+}
+.reveal[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Shuffled stickers glide between places. */
+.sticker {
+  transition:
+    left 900ms var(--ease-route),
+    top 900ms var(--ease-route),
+    rotate 900ms var(--ease-route);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .route-dot {
+    display: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+
   *,
   *::before,
   *::after {
