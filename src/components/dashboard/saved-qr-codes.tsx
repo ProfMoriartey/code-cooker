@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, ScanLine, Search } from "lucide-react";
+import { ArrowLeft, Plus, Printer, ScanLine, Search } from "lucide-react";
 import { updateQrCode } from "~/app/actions/qr-codes";
 import DeleteConfirmationModal from "~/components/dashboard/delete-confirmation-modal";
 import { PageHeader } from "~/components/dashboard/page-header";
@@ -216,6 +216,11 @@ export function SavedQrCodes({ initialCodes }: { initialCodes: QRCode[] }) {
               ) : (
                 <p className="text-sm break-all text-ink-2">{describeContent(viewing)}</p>
               )}
+              <Button asChild variant="outline">
+                <Link href={`/print/${viewing.id}`}>
+                  <Printer /> Print sheet
+                </Link>
+              </Button>
               <QrActions
                 value={qrValue(viewing, origin)}
                 foreground={viewing.foregroundColor}
