@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "name": "Detour",
+    "description": "Design DNA for the Detour redesign: an open-source QR code and link page maker. Wayfinding vernacular: a printed code is a sign, and a dynamic code is a route you can redraw (a detour).",
+    "source_references": ["Road and transit wayfinding signage", "Metro line diagrams", "QR module grid"],
+    "created_at": "2026-12-19"
+  },
+  "design_system": {
+    "color": {
+      "palette_type": "Cool neutral base with one action color and one marker color",
+      "primary": { "hex": "#0B6E4F", "role": "Route green: primary actions, selected states, the route line" },
+      "secondary": { "hex": "#08553D", "role": "Route deep: hover and pressed states, text on route wash" },
+      "accent": { "hex": "#F2B705", "role": "Signal amber: the active stop marker, text selection, warnings. Never body text." },
+      "neutral": {
+        "scale": ["#FFFFFF", "#F5F6F2", "#ECEEE8", "#DCE1DC", "#C3CBC4", "#7A8A82", "#4D5E56", "#102019"],
+        "usage": "Paper #F5F6F2 is the page; white is surfaces and QR tiles; #102019 ink for text; #4D5E56 secondary text; #7A8A82 hints only"
+      },
+      "semantic": { "success": "#0B6E4F", "warning": "#F2B705", "error": "#B42318", "info": "#1D3F8F" },
+      "surface": { "background": "#F5F6F2", "card": "#FFFFFF", "elevated": "#FFFFFF" },
+      "contrast_strategy": "Ink on paper above 14:1; secondary text above 6:1; route green with white text above 6:1. QR colors are checked at runtime and warn under 3:1."
+    },
+    "typography": {
+      "type_scale": {
+        "display": { "size": "4.1rem", "weight": 700, "line_height": 1.04, "tracking": "-0.03em" },
+        "heading_1": { "size": "2.6rem", "weight": 700, "line_height": 1.15, "tracking": "-0.02em" },
+        "heading_2": { "size": "2rem", "weight": 700, "line_height": 1.2, "tracking": "-0.02em" },
+        "heading_3": { "size": "1rem", "weight": 600, "line_height": 1.4, "tracking": "0" },
+        "body": { "size": "1rem", "weight": 400, "line_height": 1.6, "tracking": "0" },
+        "body_small": { "size": "0.875rem", "weight": 400, "line_height": 1.5, "tracking": "0" },
+        "caption": { "size": "0.8125rem", "weight": 400, "line_height": 1.4, "tracking": "0" },
+        "overline": { "size": "0.75rem", "weight": 500, "line_height": 1.3, "tracking": "0" }
+      },
+      "font_families": { "heading": "Figtree", "body": "Figtree", "mono": "JetBrains Mono (short links and hex values only)" },
+      "font_style_notes": "One family. Sentence case everywhere. No uppercase labels, no accent-colored words in headlines."
+    },
+    "spacing": { "base_unit": "4px", "scale": [4, 8, 12, 16, 24, 32, 48, 80, 112], "density": "Airy marketing, comfortable dashboard", "section_rhythm": "80px mobile, 112px desktop between landing sections" },
+    "layout": { "grid": "12-column feel via asymmetric two-column splits (5:6, 6:5)", "max_width": "1200px landing, 1120px dashboard", "alignment": "Left aligned; anchors alternate between sections", "breakpoints": ["640px", "768px", "1024px", "1280px"] },
+    "shape": { "radius": { "control": "10px", "card": "16px", "panel": "20px", "pill": "999px", "phone": "44px" }, "borders": "1px #DCE1DC; hierarchy comes from radius and surface, not shadows" },
+    "elevation": { "approach": "Flat surfaces with borders. Only QR tiles and the phone frame cast a soft offset shadow, because they stand for physical objects." },
+    "iconography": { "library": "lucide-react", "style": "1.5px outline, one color, 16 to 20px" },
+    "motion": { "easing": "cubic-bezier(0.22, 1, 0.36, 1)", "durations": { "control": "150ms", "route_draw": "900ms" }, "principle": "One orchestrated moment (the route draw). Everything else answers a click. Reduced motion jumps to the end state." },
+    "components": ["Button (route, outline, ghost, destructive)", "Segmented radio group", "Type tiles", "Color field with swatch and hex", "QR tile", "Library card", "Phone frame preview", "Feedback banner"]
+  },
+  "design_style": {
+    "aesthetic": { "genre": "Civic wayfinding meets quiet product UI", "mood": ["direct", "calm", "trustworthy", "useful"], "era": "Contemporary" },
+    "visual_language": { "ornamentation": "Minimal. The only decoration is the module grid, which is the QR code's own unit.", "signature": "Metro-style route lines between a printed code and its destinations" },
+    "composition": { "hero": "Headline left, live route board right", "whitespace": "Generous on the landing page, efficient in the dashboard" },
+    "imagery": { "type": "Real rendered QR codes and real UI previews; no stock photos or illustrations" },
+    "interaction_feel": { "feedback": "Live previews everywhere: codes render as you type, link pages render in a phone as you edit" },
+    "brand_voice_in_ui": { "tone": "Plain, specific, second person", "rules": ["Buttons name the action and the object", "Errors say what happened and the smallest fix", "No em dashes, no slogans"] }
+  },
+  "visual_effects": {
+    "overview": { "effect_intensity": "low", "performance_tier": "light" },
+    "svg_animations": { "enabled": true, "description": "Route path draws with stroke-dashoffset; active stop fades in after it" },
+    "scroll_effects": { "parallax": { "enabled": false }, "scroll_triggered_animations": { "enabled": false }, "scroll_morphing": { "enabled": false } },
+    "background_effects": { "enabled": true, "description": "20px module grid on the hero board only" },
+    "particle_systems": { "enabled": false },
+    "3d_elements": { "enabled": false },
+    "shader_effects": { "enabled": false },
+    "cursor_effects": { "enabled": false },
+    "glassmorphism_neumorphism": { "enabled": false },
+    "composite_notes": "Effects stay out of the way of scanning and reading. QR codes are always drawn with crisp edges."
+  }
+}

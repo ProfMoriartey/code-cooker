@@ -1,158 +1,186 @@
-// src/app/dashboard/saved-link-pages/page.tsx
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
-import { Button } from "~/components/ui/button";
-import { Copy, Trash2, ExternalLink, Edit } from "lucide-react";
-import { getUserMultiPageSets, deleteMultiPageSet } from "~/app/actions/multi-pages";
-import { type MultiPageSet } from "~/lib/types";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Check, Copy, ExternalLink, Pencil, Plus, QrCode, Trash2 } from "lucide-react";
+import { deleteMultiPageSet, getUserMultiPageSets } from "~/app/actions/multi-pages";
+import DeleteConfirmationModal from "~/components/dashboard/delete-confirmation-modal";
+import { PageHeader } from "~/components/dashboard/page-header";
 import FeedbackDisplay from "~/components/shared/feedback-display";
+import { Button } from "~/components/ui/button";
+import { Skeleton } from "~/components/ui/skeleton";
+import { linkPageUrl } from "~/lib/site";
+import { type MultiPageSet } from "~/lib/types";
 
-export default function SavedLinkPages() {
+/** A thumbnail of the page in its own colors. */
+function Thumb({ page }: { page: MultiPageSet }) {
+  return (
+    <div
+      className="flex h-28 flex-col items-center justify-center gap-1.5 rounded-xl border border-black/5"
+      style={{ background: page.backgroundColor }}
+      aria-hidden="true"
+    >
+      <span
+        className="grid size-7 place-items-center rounded-full text-xs font-bold"
+        style={{ background: page.buttonHoverColor, color: page.buttonColor }}
+      >
+        {page.title.charAt(0).toUpperCase()}
+      </span>
+      {[64, 52, 58].map((w) => (
+        <span key={w} className="h-2.5 rounded-full border border-black/5" style={{ width: `${w}%`, maxWidth: 140, background: page.buttonColor }} />
+      ))}
+    </div>
+  );
+}
+
+function Pages() {
+  const params = useSearchParams();
   const [pages, setPages] = useState<MultiPageSet[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState<string | null>(params.get("saved") ? "Changes saved." : null);
   const [isError, setIsError] = useState(false);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<MultiPageSet | null>(null);
 
   useEffect(() => {
-    void fetchPages();
+    getUserMultiPageSets()
+      .then(setPages)
+      .catch(() => {
+        setMessage("Your link pages didn't load. Refresh the page to try again.");
+        setIsError(true);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  const fetchPages = async () => {
-    setIsLoading(true);
+  const copy = async (page: MultiPageSet) => {
     try {
-      const data = await getUserMultiPageSets();
-      setPages(data);
-    } catch (error) {
-      console.error("Failed to load pages:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("Are you sure you want to delete this page?")) return;
-
-    setFeedbackMessage(null);
-    setIsError(false);
-
-    const result = await deleteMultiPageSet(id);
-
-    if (result.success) {
-      setFeedbackMessage(result.message);
-      setPages(pages.filter((page) => page.id !== id));
-    } else {
-      setFeedbackMessage(result.message);
+      await navigator.clipboard.writeText(linkPageUrl(page.shortCode));
+      setCopiedId(page.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      setMessage("Copying isn't allowed in this browser. Select the address and copy it instead.");
       setIsError(true);
     }
   };
 
-  const handleCopyLink = async (shortCode: string) => {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin;
-    const cleanAppUrl = appUrl.endsWith("/") ? appUrl.slice(0, -1) : appUrl;
-    const fullUrl = `${cleanAppUrl}/m/${shortCode}`;
-
-    try {
-      await navigator.clipboard.writeText(fullUrl);
-      setFeedbackMessage("Link copied to clipboard!");
+  const confirmDelete = async () => {
+    if (!deleting) return;
+    const page = deleting;
+    setDeleting(null);
+    const result = await deleteMultiPageSet(page.id);
+    if (result.success) {
+      setPages((ps) => ps.filter((p) => p.id !== page.id));
+      setMessage(`Deleted ${page.title}.`);
       setIsError(false);
-    } catch (err) {
-      setFeedbackMessage("Failed to copy link.");
+    } else {
+      setMessage(result.message);
       setIsError(true);
     }
   };
 
   return (
-    <div className="w-full max-w-5xl space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Saved Link Pages</h1>
-          <p className="text-gray-600 mt-2">Manage your custom Link-in-Bio pages here.</p>
-        </div>
-        <Link href="/dashboard/link-pages">
-          <Button className="bg-indigo-600 hover:bg-indigo-700 text-white">
-            Create New Page
-          </Button>
-        </Link>
-      </div>
-
-      <FeedbackDisplay message={feedbackMessage} isError={isError} />
-
-      {isLoading ? (
-        <p className="text-center text-gray-500 py-10">Loading your pages...</p>
-      ) : pages.length === 0 ? (
-        <Card className="border-dashed border-2 border-gray-300 bg-gray-50">
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <p className="text-gray-500 mb-4">You have not created any link pages yet.</p>
+    <>
+      <PageHeader
+        title="Link pages"
+        description={loading ? "Loading your pages" : pages.length ? `${pages.length} ${pages.length === 1 ? "page" : "pages"}.` : "Pages you publish show up here."}
+        actions={
+          <Button asChild>
             <Link href="/dashboard/link-pages">
-              <Button variant="outline" className="border-indigo-600 text-indigo-600 hover:bg-indigo-50">
-                Build Your First Page
-              </Button>
+              <Plus /> New link page
             </Link>
-          </CardContent>
-        </Card>
+          </Button>
+        }
+      />
+
+      <FeedbackDisplay message={message} isError={isError} className="mb-6" />
+
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-[250px] rounded-2xl bg-sunk" />
+          ))}
+        </div>
+      ) : pages.length === 0 ? (
+        <div className="flex flex-col items-center rounded-[20px] border border-dashed border-line-strong px-6 py-16 text-center">
+          <h2 className="text-lg font-semibold">No link pages yet</h2>
+          <p className="mt-1 max-w-sm text-ink-2">
+            A link page holds all your links behind one short address.
+          </p>
+          <Button asChild className="mt-6">
+            <Link href="/dashboard/link-pages">
+              <Plus /> New link page
+            </Link>
+          </Button>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {pages.map((page) => (
-            <Card key={page.id} className="shadow-sm border-gray-200 flex flex-col">
-              {/* Header with Title and Delete Button */}
-              <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
-                <div className="flex flex-col space-y-1.5 overflow-hidden pr-4">
-                  <CardTitle className="text-xl truncate" title={page.title}>
-                    {page.title}
-                  </CardTitle>
-                  <CardDescription>
-                    Created: {new Date(page.createdAt).toLocaleDateString()}
-                  </CardDescription>
-                </div>
+            <article key={page.id} className="flex flex-col rounded-2xl border border-line bg-surface p-3 transition-colors hover:border-line-strong">
+              <Thumb page={page} />
+              <div className="px-1 pt-3">
+                <h3 className="truncate font-semibold" title={page.title}>
+                  {page.title}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => void copy(page)}
+                  className="mt-0.5 flex max-w-full items-center gap-1.5 truncate font-mono text-[13px] text-ink-2 hover:text-route"
+                  aria-label={`Copy address for ${page.title}`}
+                >
+                  {copiedId === page.id ? <Check className="size-3.5 shrink-0 text-route" /> : <Copy className="size-3.5 shrink-0" />}
+                  <span className="truncate">{copiedId === page.id ? "Copied" : `/m/${page.shortCode}`}</span>
+                </button>
+                <p className="mt-1 text-xs text-ink-3">
+                  Updated {new Date(page.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                </p>
+              </div>
+              <div className="mt-3 flex gap-1 border-t border-line pt-2">
+                <Button asChild variant="ghost" size="sm">
+                  <Link href={`/dashboard/saved-link-pages/${page.id}/edit`}>
+                    <Pencil /> Edit
+                  </Link>
+                </Button>
+                <Button asChild variant="ghost" size="sm">
+                  <a href={`/m/${page.shortCode}`} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink /> Open
+                  </a>
+                </Button>
+                <Button asChild variant="ghost" size="sm">
+                  <Link href={`/dashboard?linkPage=${page.id}`}>
+                    <QrCode /> QR
+                  </Link>
+                </Button>
                 <Button
                   variant="ghost"
-                  className="h-8 w-8 p-0 shrink-0 text-red-600 hover:text-red-800 hover:bg-red-50"
-                  onClick={() => handleDelete(page.id)}
-                  title="Delete Page"
+                  size="sm"
+                  className="ml-auto hover:bg-danger-wash hover:text-danger"
+                  onClick={() => setDeleting(page)}
+                  aria-label={`Delete ${page.title}`}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 />
                 </Button>
-              </CardHeader>
-
-              {/* Content with the remaining bottom buttons */}
-              <CardContent className="flex-1 flex flex-col justify-end pt-4">
-                <div className="flex gap-2">
-                  <Button
-                    variant="secondary"
-                    className="flex-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 px-2"
-                    onClick={() => handleCopyLink(page.shortCode)}
-                  >
-                    <Copy className="mr-1.5 h-4 w-4" /> Copy
-                  </Button>
-                  <Link href={`/dashboard/saved-link-pages/${page.id}/edit`} className="flex-1">
-                    <Button variant="outline" className="w-full border-gray-300 px-2">
-                      <Edit className="mr-1.5 h-4 w-4" /> Edit
-                    </Button>
-                  </Link>
-                  <Link
-                    href={`/m/${page.shortCode}`}
-                    target="_blank"
-                    className="flex-1"
-                  >
-                    <Button variant="outline" className="w-full border-gray-300 px-2">
-                      <ExternalLink className="mr-1.5 h-4 w-4" /> View
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </article>
           ))}
         </div>
       )}
-    </div>
+
+      <DeleteConfirmationModal
+        isOpen={!!deleting}
+        onConfirm={() => void confirmDelete()}
+        onCancel={() => setDeleting(null)}
+        itemName="link page"
+        consequence="Its address stops working, including for any QR codes that point to it."
+      />
+    </>
+  );
+}
+
+export default function SavedLinkPages() {
+  return (
+    <Suspense>
+      <Pages />
+    </Suspense>
   );
 }

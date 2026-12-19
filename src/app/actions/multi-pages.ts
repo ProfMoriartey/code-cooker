@@ -74,7 +74,7 @@ export async function createMultiPageSet(
       await db.insert(multiPageItems).values(itemsToInsert);
     }
 
-    return { success: true, message: "Page created successfully!", shortCode: shortCode };
+    return { success: true, message: "Page created successfully!", shortCode: shortCode, id: newSet.id };
   } catch (error) {
     console.error("Database error creating multi-page set:", error);
     return { success: false, message: "Database error occurred." };
