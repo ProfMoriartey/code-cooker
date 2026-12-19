@@ -57,7 +57,7 @@ describe.skipIf(!hasDb)("ownership", () => {
   it("stops another user from reading, editing or deleting a link page", async () => {
     auth.mockResolvedValue(sessionFor(stranger));
     expect(await getMultiPageSetById(pageId)).toBeNull();
-    expect((await updateMultiPageSet(pageId, "HACKED", [], colors)).success).toBe(false);
+    expect((await updateMultiPageSet(pageId, { title: "HACKED", links: [], colors })).success).toBe(false);
     expect((await deleteMultiPageSet(pageId)).success).toBe(false);
     const page = await db.query.multiPageSets.findFirst({ where: eq(multiPageSets.id, pageId) });
     expect(page?.title).toBe("Shop");

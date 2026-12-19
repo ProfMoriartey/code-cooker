@@ -12,10 +12,13 @@ export default async function EditLinkPagePage({ params }: { params: Promise<{ i
   return (
     <EditLinkPage
       pageId={data.id}
-      shortCode={data.shortCode}
+      shortCode={data.slug ?? data.shortCode}
       draft={{
         title: data.title,
-        links: data.items.map((i) => ({ label: i.label, url: i.url })),
+        slug: data.slug,
+        bio: data.bio,
+        avatar: data.avatar,
+        links: data.items.map((i) => ({ id: i.id, label: i.label, url: i.url, clicks: i.clickCount })),
         colors: {
           backgroundColor: data.backgroundColor,
           textColor: data.textColor,

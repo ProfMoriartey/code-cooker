@@ -78,9 +78,9 @@ export default function LinkPagesBuilder() {
         submitLabel="Publish page"
         onSubmit={async (d) => {
           try {
-            const res = await createMultiPageSet(d.title, d.links, d.colors);
+            const res = await createMultiPageSet(d);
             if (!res.success || !res.shortCode) return { ok: false, message: res.message };
-            setCreated({ id: res.id, shortCode: res.shortCode, title: d.title });
+            setCreated({ id: res.id, shortCode: res.slug ?? res.shortCode, title: d.title });
             return { ok: true };
           } catch {
             return { ok: false, message: "The page wasn't saved. Check your connection and try again." };

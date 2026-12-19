@@ -21,12 +21,17 @@ function Thumb({ page }: { page: MultiPageSet }) {
       style={{ background: page.backgroundColor }}
       aria-hidden="true"
     >
-      <span
-        className="grid size-7 place-items-center rounded-full text-xs font-bold"
-        style={{ background: page.buttonHoverColor, color: page.buttonColor }}
-      >
-        {page.title.charAt(0).toUpperCase()}
-      </span>
+      {page.avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={page.avatar} alt="" className="size-7 rounded-full object-cover" />
+      ) : (
+        <span
+          className="grid size-7 place-items-center rounded-full text-xs font-bold"
+          style={{ background: page.buttonHoverColor, color: page.buttonColor }}
+        >
+          {page.title.charAt(0).toUpperCase()}
+        </span>
+      )}
       {[64, 52, 58].map((w) => (
         <span key={w} className="h-2.5 rounded-full border border-black/5" style={{ width: `${w}%`, maxWidth: 140, background: page.buttonColor }} />
       ))}
@@ -46,7 +51,7 @@ export function SavedLinkPages({ initialPages }: { initialPages: MultiPageSet[] 
 
   const copy = async (page: MultiPageSet) => {
     try {
-      await navigator.clipboard.writeText(linkPageUrl(page.shortCode, origin));
+      await navigator.clipboard.writeText(linkPageUrl(page.slug ?? page.shortCode, origin));
       setCopiedId(page.id);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
@@ -114,10 +119,10 @@ export function SavedLinkPages({ initialPages }: { initialPages: MultiPageSet[] 
                   aria-label={`Copy address for ${page.title}`}
                 >
                   {copiedId === page.id ? <Check className="size-3.5 shrink-0 text-route" /> : <Copy className="size-3.5 shrink-0" />}
-                  <span className="truncate">{copiedId === page.id ? "Copied" : `/m/${page.shortCode}`}</span>
+                  <span className="truncate">{copiedId === page.id ? "Copied" : `/m/${page.slug ?? page.shortCode}`}</span>
                 </button>
                 <p className="mt-1 text-xs text-ink-3">
-                  Updated {new Date(page.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                  {(page.clicks ?? 0).toLocaleString()} {page.clicks === 1 ? "click" : "clicks"} · Updated {new Date(page.updatedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
                 </p>
               </div>
               <div className="mt-3 flex gap-1 border-t border-line pt-2">
@@ -127,7 +132,7 @@ export function SavedLinkPages({ initialPages }: { initialPages: MultiPageSet[] 
                   </Link>
                 </Button>
                 <Button asChild variant="ghost" size="sm">
-                  <a href={`/m/${page.shortCode}`} target="_blank" rel="noopener noreferrer">
+                  <a href={`/m/${page.slug ?? page.shortCode}`} target="_blank" rel="noopener noreferrer">
                     <ExternalLink /> Open
                   </a>
                 </Button>

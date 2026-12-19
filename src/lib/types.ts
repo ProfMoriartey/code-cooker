@@ -45,6 +45,11 @@ export type MultiPageSet = {
   textColor: string;
   createdAt: Date;
   updatedAt: Date;
+  slug?: string | null;
+  bio?: string | null;
+  avatar?: string | null;
+  /** Total link clicks across the page. */
+  clicks?: number;
 };
 
 export type MultiPageItem = {

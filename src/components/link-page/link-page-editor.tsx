@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, MousePointerClick, Plus, Trash2 } from "lucide-react";
+import { ImageField } from "~/components/dashboard/image-field";
+import { useOrigin } from "~/components/origin-context";
+import { Textarea } from "~/components/ui/textarea";
 import { FormSection } from "~/components/dashboard/page-header";
 import {
   LinkPageView,
@@ -44,9 +47,15 @@ function normalizeUrl(url: string) {
 
 export interface LinkPageDraft {
   title: string;
+  slug: string | null;
+  bio: string | null;
+  avatar: string | null;
   links: LinkPageLink[];
   colors: LinkPageColors;
 }
+
+/** Lowercase letters, numbers and hyphens, as people type. */
+const toSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-/, "").slice(0, 40);
 
 interface LinkPageEditorProps {
   initial?: LinkPageDraft;
@@ -61,6 +70,10 @@ export function LinkPageEditor({ initial, submitLabel, onSubmit, footer }: LinkP
     initial?.links.length ? initial.links : [{ label: "", url: "" }],
   );
   const [colors, setColors] = useState<LinkPageColors>(initial?.colors ?? defaultColors);
+  const [slug, setSlug] = useState(initial?.slug ?? "");
+  const [bio, setBio] = useState(initial?.bio ?? "");
+  const [avatar, setAvatar] = useState<string | null>(initial?.avatar ?? null);
+  const host = useOrigin().replace(/^https?:\/\//, "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,15 +93,18 @@ export function LinkPageEditor({ initial, submitLabel, onSubmit, footer }: LinkP
     setError(null);
     if (!title.trim()) return setError("Give the page a title. It shows at the top of the page.");
     const clean = links
-      .map((l) => ({ label: l.label.trim(), url: normalizeUrl(l.url) }))
+      .map((l) => ({ id: l.id, label: l.label.trim(), url: normalizeUrl(l.url) }))
       .filter((l) => l.label || l.url);
     const missing = clean.find((l) => !l.url);
     if (missing) return setError(`Add a web address for "${missing.label}", or remove that link.`);
     setBusy(true);
     const res = await onSubmit({
       title: title.trim(),
-      links: clean.map((l) => ({ label: l.label || l.url.replace(/^(https?:\/\/|mailto:|tel:)/, ""), url: l.url })),
+      links: clean.map((l) => ({ id: l.id, label: l.label || l.url.replace(/^(https?:\/\/|mailto:|tel:)/, ""), url: l.url })),
       colors,
+      slug: slug.replace(/-+$/, "") || null,
+      bio: bio.trim() || null,
+      avatar,
     });
     setBusy(false);
     if (!res.ok) setError(res.message ?? "The page wasn't saved. Try again.");
@@ -101,6 +117,38 @@ export function LinkPageEditor({ initial, submitLabel, onSubmit, footer }: LinkP
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Rivera Ceramics" aria-label="Page title" />
         </FormSection>
 
+        <FormSection title="Address" description="Optional. A short, readable address for your bio or to say out loud.">
+          <div className="flex items-center overflow-hidden rounded-[10px] border border-input bg-surface focus-within:border-route focus-within:ring-[3px] focus-within:ring-route/15">
+            <span className="shrink-0 border-r border-line bg-paper px-3 py-2 font-mono text-[13px] text-ink-3">{host}/m/</span>
+            <input
+              value={slug}
+              onChange={(e) => setSlug(toSlug(e.target.value))}
+              placeholder="rivera-ceramics"
+              aria-label="Custom address"
+              className="h-10 min-w-0 flex-1 bg-transparent px-3 font-mono text-[13px] outline-none"
+            />
+          </div>
+          <p className="mt-1.5 text-[13px] text-ink-3">
+            The page&apos;s original short address keeps working too. QR codes made in Detour point to that one, so changing this later won&apos;t break printed codes.
+          </p>
+        </FormSection>
+
+        <FormSection title="Profile" description="Optional. Shown at the top of the page.">
+          <div className="flex flex-col gap-4">
+            <ImageField value={avatar} onChange={setAvatar} maxPx={256} square round addLabel="Add photo" hint="A square crop of your photo or logo." />
+            <div className="flex flex-col gap-1.5">
+              <Textarea
+                value={bio}
+                onChange={(e) => setBio(e.target.value.slice(0, 160))}
+                placeholder="Handmade stoneware from Lisbon. Studio open Saturdays."
+                aria-label="Bio"
+                rows={2}
+              />
+              <span className="self-end text-xs text-ink-3">{bio.length}/160</span>
+            </div>
+          </div>
+        </FormSection>
+
         <FormSection title="Links" description={`Up to ${MAX_LINKS}. They appear in this order.`}>
           <ol className="flex flex-col gap-2">
             {links.map((link, i) => {
@@ -111,6 +159,12 @@ export function LinkPageEditor({ initial, submitLabel, onSubmit, footer }: LinkP
                     <Icon className="size-[18px]" />
                   </span>
                   <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+                    {link.clicks !== undefined && (
+                      <span className="flex items-center gap-1 text-xs text-ink-3 sm:col-span-2 sm:order-last">
+                        <MousePointerClick className="size-3.5" aria-hidden="true" />
+                        {link.clicks.toLocaleString()} {link.clicks === 1 ? "click" : "clicks"}
+                      </span>
+                    )}
                     <Input
                       value={link.label}
                       onChange={(e) => update(i, "label", e.target.value)}
@@ -222,7 +276,7 @@ export function LinkPageEditor({ initial, submitLabel, onSubmit, footer }: LinkP
       <aside className="lg:sticky lg:top-10 lg:self-start" aria-label="Preview">
         <p className="mb-3 text-center text-sm text-ink-2">Preview. Hover a button to see its hover color.</p>
         <PhoneFrame>
-          <LinkPageView title={title} links={links} colors={colors} compact interactive={false} />
+          <LinkPageView title={title} links={links} colors={colors} bio={bio} avatar={avatar} compact interactive={false} />
         </PhoneFrame>
       </aside>
     </div>

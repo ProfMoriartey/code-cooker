@@ -79,11 +79,33 @@ export const qrUpdateInput = z.object({
   expiresAt: z.date({ message: "Pick a valid end date." }).nullish(),
 });
 
+/** Words that would read as part of the app rather than someone's page. */
+const RESERVED_SLUGS = new Set(["new", "edit", "admin", "api", "app", "dashboard", "signin", "login", "settings", "help", "about", "detour", "qr", "m"]);
+
+/** A custom link page address: /m/<slug>. Lowercase letters, numbers and single hyphens. */
+export const slugSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3, "Addresses need at least 3 characters.")
+  .max(40, "Addresses can be up to 40 characters.")
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens, like rivera-ceramics.")
+  .refine((s) => !RESERVED_SLUGS.has(s), "That address is reserved. Try another.");
+
 export const linkPageInput = z.object({
   title: z.string().trim().min(1, "Give the page a title.").max(255, "Titles can be up to 255 characters."),
+  slug: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), slugSchema.nullish()),
+  bio: z
+    .string()
+    .trim()
+    .max(160, "Keep the bio to 160 characters.")
+    .nullish()
+    .transform((b) => (b && b.length > 0 ? b : null)),
+  avatar: imageDataUrl.nullish(),
   links: z
     .array(
       z.object({
+        id: idSchema.optional(),
         label: z.string().trim().min(1, "Every link needs a label.").max(255, "Labels can be up to 255 characters."),
         url: linkUrl,
       }),

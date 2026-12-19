@@ -38,7 +38,7 @@ export function EditLinkPage({ pageId, shortCode, draft }: { pageId: number; sho
         }
         onSubmit={async (d) => {
           try {
-            const res = await updateMultiPageSet(pageId, d.title, d.links, d.colors);
+            const res = await updateMultiPageSet(pageId, d);
             if (!res.success) return { ok: false, message: res.message };
             router.push("/dashboard/saved-link-pages?saved=1");
             router.refresh();

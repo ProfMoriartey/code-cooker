@@ -21,8 +21,11 @@ export interface LinkPageColors {
 }
 
 export interface LinkPageLink {
+  /** Saved links have an id; it's used to count clicks. */
+  id?: number;
   label: string;
   url: string;
+  clicks?: number;
 }
 
 export function platformIcon(url: string): LucideIcon {
@@ -52,6 +55,9 @@ interface LinkPageViewProps {
   title: string;
   links: LinkPageLink[];
   colors: LinkPageColors;
+  bio?: string | null;
+  /** Profile photo as a data: URL. Without one, the title's first letter is shown. */
+  avatar?: string | null;
   /** Smaller type and spacing for previews inside the app. */
   compact?: boolean;
   /** Previews render spans, not live links. */
@@ -68,6 +74,8 @@ export function LinkPageView({
   title,
   links,
   colors,
+  bio,
+  avatar,
   compact = false,
   interactive = true,
   footer,
@@ -94,15 +102,24 @@ export function LinkPageView({
       )}
     >
       <div className={cn("flex w-full flex-col items-center", compact ? "max-w-[18rem]" : "max-w-md")}>
-        <div
-          aria-hidden="true"
-          className={cn(
-            "grid place-items-center rounded-full bg-[var(--btn-hover)] font-bold text-[var(--btn-hover-text)]",
-            compact ? "size-12 text-lg" : "size-20 text-3xl",
-          )}
-        >
-          {initial}
-        </div>
+        {avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={avatar}
+            alt=""
+            className={cn("rounded-full object-cover shadow-[0_0_0_3px_var(--btn-bg)]", compact ? "size-14" : "size-24")}
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className={cn(
+              "grid place-items-center rounded-full bg-[var(--btn-hover)] font-bold text-[var(--btn-hover-text)]",
+              compact ? "size-12 text-lg" : "size-20 text-3xl",
+            )}
+          >
+            {initial}
+          </div>
+        )}
         <h1
           className={cn(
             "mt-4 text-center font-bold tracking-[-0.01em] text-balance",
@@ -111,6 +128,11 @@ export function LinkPageView({
         >
           {title || "Untitled page"}
         </h1>
+        {bio && (
+          <p className={cn("mt-2 text-center text-pretty whitespace-pre-line opacity-80", compact ? "text-xs" : "text-[15px] leading-relaxed")}>
+            {bio}
+          </p>
+        )}
 
         <ul className={cn("flex w-full flex-col", compact ? "mt-5 gap-2" : "mt-8 gap-3")}>
           {visible.map((link, i) => {
@@ -135,7 +157,7 @@ export function LinkPageView({
             return (
               <li key={`${i}-${link.url}`}>
                 {interactive ? (
-                  <a href={link.url} target="_blank" rel="noopener noreferrer" className={cls}>
+                  <a href={link.url} target="_blank" rel="noopener noreferrer" className={cls} data-link-id={link.id}>
                     {inner}
                   </a>
                 ) : (
