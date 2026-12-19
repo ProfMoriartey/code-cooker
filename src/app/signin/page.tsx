@@ -72,7 +72,7 @@ export default async function SignInPage({
               await signIn("github", { redirectTo });
             }}
           >
-            <Button type="submit" size="lg" className="w-full bg-ink hover:bg-ink/90">
+            <Button type="submit" size="lg" className="w-full bg-ink text-on-ink hover:bg-ink/90">
               <Github /> Continue with GitHub
             </Button>
           </form>

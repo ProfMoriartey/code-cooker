@@ -162,12 +162,12 @@ export function PhoneFrame({ children, className }: { children: React.ReactNode;
   return (
     <div
       className={cn(
-        "relative mx-auto w-full max-w-[300px] rounded-[44px] border border-line-strong bg-ink p-2.5 shadow-[0_30px_60px_-30px_rgb(16_32_25/0.45)]",
+        "relative mx-auto w-full max-w-[300px] rounded-[44px] border border-line-strong bg-[#101915] p-2.5 shadow-[0_30px_60px_-30px_rgb(16_32_25/0.45)]",
         className,
       )}
     >
       <div className="relative aspect-[9/18.5] overflow-hidden rounded-[36px] bg-surface">
-        <div className="absolute top-2.5 left-1/2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-ink" aria-hidden="true" />
+        <div className="absolute top-2.5 left-1/2 z-10 h-5 w-20 -translate-x-1/2 rounded-full bg-[#101915]" aria-hidden="true" />
         <div className="h-full overflow-y-auto">{children}</div>
       </div>
     </div>

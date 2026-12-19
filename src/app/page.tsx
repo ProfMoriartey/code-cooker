@@ -168,26 +168,26 @@ export default function HomePage() {
         </section>
 
         {/* Close. */}
-        <section className="bg-route text-white">
+        <section className="bg-route text-on-route">
           <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-10 px-5 py-20 sm:px-8 lg:flex-row lg:items-end lg:justify-between lg:py-24">
             <div className="max-w-2xl">
               <h2 className="text-3xl leading-tight font-bold tracking-[-0.02em] text-balance sm:text-5xl">
                 Free to use. Open to read, change and host yourself.
               </h2>
-              <p className="mt-4 max-w-xl text-lg text-white/80">
+              <p className="mt-4 max-w-xl text-lg text-on-route/80">
                 The whole app is on GitHub: Next.js, Postgres and Auth.js. Run your own copy, or
                 sign in and start making codes here.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <Button asChild size="lg" className="bg-white text-route-deep shadow-none hover:bg-route-wash">
+              <Button asChild size="lg" className="bg-surface text-route-deep shadow-none hover:bg-route-wash">
                 <Link href="/signin">Sign in to start</Link>
               </Button>
               <Button
                 asChild
                 size="lg"
                 variant="outline"
-                className="border-white/40 bg-transparent text-white hover:border-white hover:bg-white/10"
+                className="border-on-route/40 bg-transparent text-on-route hover:border-on-route hover:bg-on-route/10"
               >
                 <a href={site.repoUrl} target="_blank" rel="noopener noreferrer">
                   <Github /> View on GitHub

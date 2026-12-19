@@ -19,7 +19,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/"
-          className="mt-8 inline-flex h-11 items-center rounded-lg bg-route px-5 font-semibold text-white transition-colors hover:bg-route-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="mt-8 inline-flex h-11 items-center rounded-lg bg-route px-5 font-semibold text-on-route transition-colors hover:bg-route-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           Go to Detour
         </Link>

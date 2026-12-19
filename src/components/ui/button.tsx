@@ -10,9 +10,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-route text-white shadow-[inset_0_-1px_0_rgb(0_0_0/0.18)] hover:bg-route-deep",
+          "bg-route text-on-route shadow-[inset_0_-1px_0_rgb(0_0_0/0.18)] hover:bg-route-deep",
         destructive:
-          "bg-danger text-white hover:bg-danger/90 focus-visible:ring-danger/25",
+          "bg-danger text-on-danger hover:bg-danger/90 focus-visible:ring-danger/25",
         outline:
           "border border-line-strong bg-surface text-ink hover:border-ink-3 hover:bg-paper",
         secondary: "bg-sunk text-ink hover:bg-line",

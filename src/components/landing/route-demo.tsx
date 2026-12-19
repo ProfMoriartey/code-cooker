@@ -177,7 +177,7 @@ export function RouteDemo() {
                 onClick={() => setActive(d.id)}
                 className={cn(
                   "flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-sm font-medium whitespace-nowrap transition-colors sm:px-3",
-                  on ? "bg-route text-white" : "text-ink-2 hover:bg-paper hover:text-ink",
+                  on ? "bg-route text-on-route" : "text-ink-2 hover:bg-paper hover:text-ink",
                 )}
               >
                 <Icon className="hidden size-4 shrink-0 min-[360px]:block" aria-hidden="true" />

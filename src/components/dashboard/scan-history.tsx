@@ -104,7 +104,7 @@ export function ScanHistoryView({ history }: { history: ScanHistory }) {
               }}
               className={cn(
                 "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                range === r ? "bg-ink text-white" : "text-ink-2 hover:text-ink",
+                range === r ? "bg-ink text-on-ink" : "text-ink-2 hover:text-ink",
               )}
             >
               {r} days
@@ -287,14 +287,14 @@ function DayChart({
           {current && (
             <div
               role="status"
-              className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg"
+              className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-xs whitespace-nowrap text-on-ink shadow-lg"
               style={{
                 left: `clamp(64px, ${((active! + 0.5) / days.length) * 100}%, calc(100% - 64px))`,
                 bottom: `calc(${(current.count / max) * 100}% + 8px)`,
               }}
             >
               <strong className="font-mono text-sm tabular-nums">{current.count}</strong>{" "}
-              <span className="text-white/70">
+              <span className="text-on-ink/70">
                 {current.count === 1 ? "scan" : "scans"} · {fmtDay(current.date, { weekday: "short", month: "short", day: "numeric" })}
               </span>
             </div>

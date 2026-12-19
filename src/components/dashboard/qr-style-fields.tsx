@@ -50,7 +50,7 @@ export function QrStyleFields({ foreground, background, onForeground, onBackgrou
         <ColorPickerInput label="Background" color={background} onChange={onBackground} />
       </div>
       {warning && (
-        <p className="flex items-start gap-2 rounded-xl bg-signal-wash px-3 py-2.5 text-sm text-[#6B4E00]" role="status">
+        <p className="flex items-start gap-2 rounded-xl bg-signal-wash px-3 py-2.5 text-sm text-signal-ink" role="status">
           <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden="true" />
           {warning}
         </p>

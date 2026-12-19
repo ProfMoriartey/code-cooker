@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
  * Detour design tokens.
@@ -27,6 +27,11 @@
   --color-signal-wash: #fdf3d2;
   --color-danger: #b42318;
   --color-danger-wash: #fdecea;
+  --color-signal-ink: #6b4e00;
+  /* Text that sits on a route-green or ink fill. */
+  --color-on-route: #ffffff;
+  --color-on-ink: #ffffff;
+  --color-on-danger: #ffffff;
 
   --ease-route: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -77,6 +82,94 @@
   --border: #dce1dc;
   --input: #c3cbc4;
   --ring: #0b6e4f;
+}
+
+/*
+ * Dark mode. data-theme on <html> is "light", "dark" or "system"
+ * (follow the device). The same tokens get darker values, so components
+ * don't need their own dark styles.
+ */
+[data-theme="dark"] {
+  --color-paper: #0e1411;
+  --color-surface: #151d19;
+  --color-sunk: #0a0f0c;
+  --color-ink: #e6ece8;
+  --color-ink-2: #a9b8b0;
+  --color-ink-3: #7f8f87;
+  --color-line: #26312b;
+  --color-line-strong: #38463e;
+  --color-route: #3fbf8c;
+  --color-route-deep: #74d9b0;
+  --color-route-wash: #143528;
+  --color-signal: #f2b705;
+  --color-signal-wash: #382d0c;
+  --color-signal-ink: #f6cf5a;
+  --color-danger: #f2665c;
+  --color-danger-wash: #3a1815;
+  --color-on-route: #04130d;
+  --color-on-ink: #0e1411;
+  --color-on-danger: #1a0604;
+  --background: #0e1411;
+  --foreground: #e6ece8;
+  --card: #151d19;
+  --card-foreground: #e6ece8;
+  --popover: #151d19;
+  --popover-foreground: #e6ece8;
+  --primary: #3fbf8c;
+  --primary-foreground: #04130d;
+  --secondary: #1c2621;
+  --secondary-foreground: #e6ece8;
+  --muted: #1c2621;
+  --muted-foreground: #a9b8b0;
+  --accent: #143528;
+  --accent-foreground: #74d9b0;
+  --destructive: #f2665c;
+  --border: #26312b;
+  --input: #38463e;
+  --ring: #3fbf8c;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    --color-paper: #0e1411;
+    --color-surface: #151d19;
+    --color-sunk: #0a0f0c;
+    --color-ink: #e6ece8;
+    --color-ink-2: #a9b8b0;
+    --color-ink-3: #7f8f87;
+    --color-line: #26312b;
+    --color-line-strong: #38463e;
+    --color-route: #3fbf8c;
+    --color-route-deep: #74d9b0;
+    --color-route-wash: #143528;
+    --color-signal: #f2b705;
+    --color-signal-wash: #382d0c;
+    --color-signal-ink: #f6cf5a;
+    --color-danger: #f2665c;
+    --color-danger-wash: #3a1815;
+    --color-on-route: #04130d;
+    --color-on-ink: #0e1411;
+  --color-on-danger: #1a0604;
+    --background: #0e1411;
+    --foreground: #e6ece8;
+    --card: #151d19;
+    --card-foreground: #e6ece8;
+    --popover: #151d19;
+    --popover-foreground: #e6ece8;
+    --primary: #3fbf8c;
+    --primary-foreground: #04130d;
+    --secondary: #1c2621;
+    --secondary-foreground: #e6ece8;
+    --muted: #1c2621;
+    --muted-foreground: #a9b8b0;
+    --accent: #143528;
+    --accent-foreground: #74d9b0;
+    --destructive: #f2665c;
+    --border: #26312b;
+    --input: #38463e;
+    --ring: #3fbf8c;
+    color-scheme: dark;
+  }
 }
 
 @layer base {

@@ -8,6 +8,7 @@ import { signOut } from "next-auth/react";
 import type { Session } from "next-auth";
 import { Home, Layers, LibraryBig, LogOut, Menu, QrCode, ScanLine, X } from "lucide-react";
 import { Brand } from "~/components/brand";
+import { ThemeToggle } from "~/components/theme-toggle";
 import { cn } from "~/lib/utils";
 
 const groups = [
@@ -72,7 +73,7 @@ function Account({ session }: { session: Session | null }) {
         {user?.image ? (
           <Image src={user.image} alt="" width={36} height={36} className="size-9 rounded-full object-cover" />
         ) : (
-          <span className="grid size-9 place-items-center rounded-full bg-route text-sm font-bold text-white" aria-hidden="true">
+          <span className="grid size-9 place-items-center rounded-full bg-route text-sm font-bold text-on-route" aria-hidden="true">
             {initial}
           </span>
         )}
@@ -95,6 +96,10 @@ function Account({ session }: { session: Session | null }) {
         >
           <LogOut className="size-4" aria-hidden="true" /> Sign out
         </button>
+      </div>
+      <div className="mt-3 flex items-center justify-between px-1">
+        <span className="text-xs text-ink-3">Theme</span>
+        <ThemeToggle />
       </div>
     </div>
   );

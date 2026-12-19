@@ -48,7 +48,7 @@ function KindToggle({ dynamic, onChange }: { dynamic: boolean; onChange: (d: boo
               )}
               aria-hidden="true"
             >
-              {on && <span className="size-1.5 rounded-full bg-white" />}
+              {on && <span className="size-1.5 rounded-full bg-on-route" />}
             </span>
             <span>
               <span className={cn("block font-semibold", on && "text-route-deep")}>{o.name}</span>
