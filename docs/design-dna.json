@@ -1,7 +1,7 @@
 {
   "meta": {
-    "name": "Signpost",
-    "description": "Design DNA for the Signpost redesign: an open-source QR code and link page maker. Wayfinding vernacular: a printed code is a sign, a dynamic code is a route you can redraw.",
+    "name": "Detour",
+    "description": "Design DNA for the Detour redesign: an open-source QR code and link page maker. Wayfinding vernacular: a printed code is a sign, and a dynamic code is a route you can redraw (a detour).",
     "source_references": ["Road and transit wayfinding signage", "Metro line diagrams", "QR module grid"],
     "created_at": "2026-12-19"
   },

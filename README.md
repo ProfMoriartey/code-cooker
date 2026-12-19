@@ -1,10 +1,12 @@
-# Code Cooker: QR code generator
+# Detour: QR codes and link pages
 
 **Create static and dynamic QR codes, track scans, and build link-in-bio pages.**
 
-🔗 **Live demo:** [code-cooker.vercel.app](https://code-cooker.vercel.app)
+🔗 **Live demo:** [detour-vidakai.vercel.app](https://detour-vidakai.vercel.app)
 
-![Code Cooker](https://wch957nrmt.ufs.sh/f/ik8BkBvrcXp6Piv9tGhlmOLdBSMXptnZqxDECUzFJlhyV9ew)
+Detour was called Code Cooker before. Links and QR codes made on `code-cooker.vercel.app` redirect here and keep working.
+
+![Detour](https://wch957nrmt.ufs.sh/f/ik8BkBvrcXp6Piv9tGhlmOLdBSMXptnZqxDECUzFJlhyV9ew)
 
 ## Features
 

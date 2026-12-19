@@ -1,6 +1,6 @@
 // The product name lives here so a rename is a one-line change.
 export const site = {
-  name: "Signpost",
+  name: "Detour",
   descriptor: "QR codes and link pages",
   description:
     "A free, open-source QR code maker. Make static and dynamic QR codes, count scans, and build link pages.",
