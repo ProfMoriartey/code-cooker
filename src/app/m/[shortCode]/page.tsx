@@ -1,28 +1,32 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { asc, eq, or } from "drizzle-orm";
-import { db } from "~/server/db";
-import { multiPageItems, multiPageSets } from "~/server/db/schema";
+import type { Metadata } from "next";
 import { LinkClickTracker } from "~/components/link-page/link-click-tracker";
 import { LinkPageView } from "~/components/link-page/link-page-view";
 import { site } from "~/lib/site";
+import { getPublicLinkPage as getPage } from "~/server/link-pages";
+import { requestOrigin } from "~/server/origin";
 
 interface PublicPageProps {
   params: Promise<{ shortCode: string }>;
 }
 
 /** A page answers at its short code and, if it has one, its custom address. */
-async function getPage(address: string) {
-  if (!address || address.length > 40) return undefined;
-  return db.query.multiPageSets.findFirst({
-    where: or(eq(multiPageSets.shortCode, address), eq(multiPageSets.slug, address.toLowerCase())),
-    with: { items: { orderBy: [asc(multiPageItems.sortOrder)] } },
-  });
-}
-
-export async function generateMetadata({ params }: PublicPageProps) {
+export async function generateMetadata({ params }: PublicPageProps): Promise<Metadata> {
   const page = await getPage((await params).shortCode);
-  return { title: page ? { absolute: page.title } : "Page not found" };
+  if (!page) return { title: "Page not found" };
+
+  const description = page.bio ?? `Links from ${page.title}`;
+  const url = `/m/${page.slug ?? page.shortCode}`;
+  // The share image comes from opengraph-image.tsx next to this file.
+  return {
+    metadataBase: new URL((await requestOrigin()) || "http://localhost:3000"),
+    title: { absolute: page.title },
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "profile", title: page.title, description, url, siteName: site.name },
+    twitter: { card: "summary_large_image", title: page.title, description },
+  };
 }
 
 export default async function PublicMultiPage({ params }: PublicPageProps) {

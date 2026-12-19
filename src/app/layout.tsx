@@ -1,9 +1,10 @@
 import "~/styles/globals.css";
 import { Figtree, JetBrains_Mono } from "next/font/google";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { SessionProvider } from "next-auth/react";
 import { OriginProvider } from "~/components/origin-context";
 import { auth } from "~/server/auth";
+import { requestOrigin } from "~/server/origin";
 import { site } from "~/lib/site";
 
 const figtree = Figtree({
@@ -32,11 +33,7 @@ export default async function RootLayout({
 }) {
   const session = await auth();
   const theme = (await cookies()).get("theme")?.value;
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
-    (host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : "");
+  const origin = await requestOrigin();
 
   return (
     <html
