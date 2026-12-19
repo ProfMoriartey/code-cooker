@@ -43,6 +43,10 @@ export const authConfig = {
     GitHub({
       clientId: env.AUTH_GITHUB_ID,
       clientSecret: env.AUTH_GITHUB_SECRET,
+      // GitHub now sends an "iss" value with the sign-in callback. Without the
+      // matching issuer here, Auth.js compares it to a placeholder and fails
+      // with "unexpected iss". Newer @auth/core versions set this themselves.
+      issuer: "https://github.com/login/oauth",
     }),
     Google({ // Added Google Provider
       clientId: env.AUTH_GOOGLE_ID, // Ensure you have this in your .env
