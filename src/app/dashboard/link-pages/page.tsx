@@ -7,15 +7,17 @@ import { createMultiPageSet } from "~/app/actions/multi-pages";
 import { PageHeader } from "~/components/dashboard/page-header";
 import { LinkPageEditor } from "~/components/link-page/link-page-editor";
 import { Button } from "~/components/ui/button";
+import { useOrigin } from "~/components/origin-context";
 import { linkPageUrl } from "~/lib/site";
 
 export default function LinkPagesBuilder() {
   const [created, setCreated] = useState<{ id?: number; shortCode: string; title: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const origin = useOrigin();
   const [key, setKey] = useState(0);
 
   if (created) {
-    const url = linkPageUrl(created.shortCode);
+    const url = linkPageUrl(created.shortCode, origin);
     return (
       <div className="mx-auto max-w-xl py-10 text-center">
         <span className="mx-auto grid size-12 place-items-center rounded-full bg-route-wash text-route">

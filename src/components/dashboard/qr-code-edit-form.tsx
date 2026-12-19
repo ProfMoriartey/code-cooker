@@ -6,6 +6,7 @@ import { FormSection } from "~/components/dashboard/page-header";
 import { typeMeta } from "~/components/dashboard/qr-content-fields";
 import { QrStyleFields } from "~/components/dashboard/qr-style-fields";
 import { qrValue } from "~/components/dashboard/qr-code-card";
+import { useOrigin } from "~/components/origin-context";
 import { QrActions, QrCode } from "~/components/qr/qr-code";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
@@ -26,7 +27,8 @@ export default function QrCodeEditForm({ qrCode, onSave, onCancel, saving }: QrC
   const [fg, setFg] = useState(qrCode.foregroundColor ?? "#000000");
   const [bg, setBg] = useState(qrCode.backgroundColor ?? "#FFFFFF");
 
-  const preview = qrCode.isDynamic ? qrValue(qrCode) : content;
+  const origin = useOrigin();
+  const preview = qrCode.isDynamic ? qrValue(qrCode, origin) : content;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

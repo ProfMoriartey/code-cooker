@@ -1,6 +1,8 @@
 import "~/styles/globals.css";
 import { Figtree, JetBrains_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import { SessionProvider } from "next-auth/react";
+import { OriginProvider } from "~/components/origin-context";
 import { auth } from "~/server/auth";
 import { site } from "~/lib/site";
 
@@ -29,11 +31,18 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ??
+    (host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : "");
 
   return (
     <html lang="en" className={`${figtree.variable} ${jetbrains.variable}`}>
       <body className="font-sans">
-        <SessionProvider session={session}>{children}</SessionProvider>
+        <SessionProvider session={session}>
+          <OriginProvider origin={origin}>{children}</OriginProvider>
+        </SessionProvider>
       </body>
     </html>
   );

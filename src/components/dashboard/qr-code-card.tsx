@@ -4,6 +4,7 @@ import { QrCode } from "~/components/qr/qr-code";
 import { typeMeta } from "~/components/dashboard/qr-content-fields";
 import { Button } from "~/components/ui/button";
 import { dynamicQrUrl } from "~/lib/site";
+import { useOrigin } from "~/components/origin-context";
 import { type QRCode } from "~/lib/types";
 
 /** What a static code holds, in words people recognise. */
@@ -20,8 +21,8 @@ export function describeContent(qr: QRCode) {
 export const qrName = (title: string | null | undefined, fallback = "Untitled code") =>
   title?.trim() ? title : fallback;
 
-export const qrValue = (qr: QRCode) =>
-  qr.isDynamic && qr.shortCode ? dynamicQrUrl(qr.shortCode) : qr.data;
+export const qrValue = (qr: QRCode, origin?: string) =>
+  qr.isDynamic && qr.shortCode ? dynamicQrUrl(qr.shortCode, origin) : qr.data;
 
 type QrCodeCardProps = {
   qrCode: QRCode;
@@ -33,6 +34,7 @@ type QrCodeCardProps = {
 export default function QrCodeCard({ qrCode, onDelete, onEdit, onView }: QrCodeCardProps) {
   const meta = typeMeta[qrCode.type] ?? typeMeta.text;
   const name = qrName(qrCode.title);
+  const origin = useOrigin();
   return (
     <article className="group flex gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-line-strong">
       <button
@@ -42,7 +44,7 @@ export default function QrCodeCard({ qrCode, onDelete, onEdit, onView }: QrCodeC
         style={{ background: qrCode.backgroundColor }}
         aria-label={`Open ${name}`}
       >
-        <QrCode value={qrValue(qrCode)} foreground={qrCode.foregroundColor} background={qrCode.backgroundColor} label="" />
+        <QrCode value={qrValue(qrCode, origin)} foreground={qrCode.foregroundColor} background={qrCode.backgroundColor} label="" />
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col">

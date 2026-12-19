@@ -16,6 +16,5 @@ export function appOrigin(): string {
   return origin.endsWith("/") ? origin.slice(0, -1) : origin;
 }
 
-export const linkPageUrl = (shortCode: string) => `${appOrigin()}/m/${shortCode}`;
-export const dynamicQrUrl = (shortCode: string) =>
-  `${appOrigin()}/qr/${shortCode}`;
+export const linkPageUrl = (shortCode: string, origin = appOrigin()) => `${origin}/m/${shortCode}`;
+export const dynamicQrUrl = (shortCode: string, origin = appOrigin()) => `${origin}/qr/${shortCode}`;

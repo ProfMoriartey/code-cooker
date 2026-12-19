@@ -1,29 +1,13 @@
-"use client";
-
-import { type ReactNode, useEffect } from "react";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { type ReactNode } from "react";
+import { redirect } from "next/navigation";
 import Sidebar from "~/components/dashboard/sidebar";
-import { BrandMark } from "~/components/brand";
+import { auth } from "~/server/auth";
 
-export default function DashboardLayout({ children }: { children: ReactNode }) {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (status === "unauthenticated") router.push("/signin?callbackUrl=/dashboard");
-  }, [status, router]);
-
-  if (status !== "authenticated") {
-    return (
-      <main className="grid min-h-screen place-items-center bg-paper">
-        <div className="flex flex-col items-center gap-3 text-ink-2" role="status">
-          <BrandMark className="size-8 animate-pulse text-route" />
-          <p className="text-sm">{status === "loading" ? "Opening your dashboard" : "Taking you to sign in"}</p>
-        </div>
-      </main>
-    );
-  }
+// Checked on the server, so the dashboard renders in one pass instead of
+// waiting for the browser to ask who is signed in.
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const session = await auth();
+  if (!session?.user) redirect("/signin?callbackUrl=/dashboard");
 
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink md:flex-row">
