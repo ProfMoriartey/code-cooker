@@ -59,7 +59,7 @@ export function RouteDemo() {
   return (
     <figure className="w-full">
       <div
-        className="relative w-full overflow-hidden rounded-[20px] border border-line bg-surface"
+        className="@container relative w-full overflow-hidden rounded-[20px] border border-line bg-surface"
         style={{ aspectRatio: `${W} / ${H}` }}
       >
         {/* Map texture: a faint module grid, the same unit as a QR code. */}
@@ -148,22 +148,22 @@ export function RouteDemo() {
                 "absolute hidden -translate-y-1/2 flex-col items-start rounded-lg px-2.5 py-1.5 text-left transition-colors sm:flex",
                 on ? "bg-route-wash" : "hover:bg-paper",
               )}
-              style={{ left: pct(d.stop.x + 20, W), top: pct(d.stop.y, H), width: pct(176, W) }}
+              style={{ left: pct(d.stop.x + 20, W), top: pct(d.stop.y, H), width: pct(168, W) }}
             >
               <span className={cn("text-sm font-semibold", on ? "text-route-deep" : "text-ink-2")}>
                 {d.name}
               </span>
-              <span className="truncate font-mono text-[11px] text-ink-3">{d.url}</span>
+              <span className="hidden max-w-full truncate font-mono text-[11px] text-ink-3 @[34rem]:block">{d.url}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-4 flex flex-col gap-3">
         <div
           role="radiogroup"
           aria-label="Where the code sends people"
-          className="inline-flex w-full rounded-xl border border-line bg-surface p-1 sm:w-auto"
+          className="grid w-full grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1"
         >
           {destinations.map((d) => {
             const on = d.id === active;
@@ -176,17 +176,17 @@ export function RouteDemo() {
                 aria-checked={on}
                 onClick={() => setActive(d.id)}
                 className={cn(
-                  "flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors sm:flex-none",
+                  "flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-sm font-medium whitespace-nowrap transition-colors sm:px-3",
                   on ? "bg-route text-white" : "text-ink-2 hover:bg-paper hover:text-ink",
                 )}
               >
-                <Icon className="size-4" aria-hidden="true" />
+                <Icon className="hidden size-4 shrink-0 min-[360px]:block" aria-hidden="true" />
                 {d.name}
               </button>
             );
           })}
         </div>
-        <figcaption className="text-sm text-ink-2 sm:max-w-[16rem] sm:text-right">
+        <figcaption className="text-sm text-ink-2">
           Example. Change the destination and the printed code stays the same.
         </figcaption>
       </div>
