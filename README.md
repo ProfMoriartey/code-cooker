@@ -6,14 +6,22 @@
 
 Detour was called Code Cooker before. Links and QR codes made on `code-cooker.vercel.app` redirect here and keep working.
 
-![Detour](https://wch957nrmt.ufs.sh/f/ik8BkBvrcXp6Piv9tGhlmOLdBSMXptnZqxDECUzFJlhyV9ew)
+![The Detour home page: a QR code whose route switches between a menu, Instagram and a link page](docs/home.webp)
+
+![The QR code library, with dynamic codes showing their scan counts](docs/library.webp)
 
 ## Features
 
 - **Static QR codes** for text, URLs, email, phone, SMS and Wi-Fi credentials
 - **Dynamic QR codes** that point to a short link (`/qr/[code]`), so you can change where they go after printing.
 - **Scan history** for dynamic codes: scans per day, devices and countries over 7, 30 or 90 days. No IP addresses are stored, and link previews and bots aren't counted.
-- **Link pages:** a link-in-bio page with its own short URL (`/m/[code]`), plus custom colours and icons
+- **Pause or end a code:** stop a dynamic code by hand, or set the day it stops working
+- **Logos** in the middle of a code, with stronger error correction so it still scans
+- **Link pages:** a link-in-bio page with its own short URL (`/m/[code]`) or a custom address (`/m/your-name`), a photo, a short bio, custom colours and icons
+- **Click counts** for each link on a link page, kept when you rename or reorder links
+- **Share previews:** link pages unfurl in chat apps with a card in the page's own colours
+- **Print sheets:** sticker sheets, table cards and A4 posters, ready for the printer
+- **Dark mode** that follows your system or your choice
 - **Custom colours** for the foreground and background, with a live preview, presets and a scan-contrast warning
 - **Downloads** as high-resolution PNG or SVG
 - **Dashboard** to save, edit and delete your QR codes and link pages
