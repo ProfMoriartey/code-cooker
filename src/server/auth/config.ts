@@ -67,6 +67,8 @@ export const authConfig = {
   ],
   pages: {
     signIn: "/signin",
+    // Errors land on the sign-in page with a readable message; details go to the server logs.
+    error: "/signin",
   },
   adapter: DrizzleAdapter(db, {
     usersTable: users,

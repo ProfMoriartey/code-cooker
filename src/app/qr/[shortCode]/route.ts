@@ -1,8 +1,9 @@
 // src/app/qr/[shortCode]/route.ts
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "~/server/db";
-import { qrCodes } from "~/server/db/schema";
+import { qrCodes, qrScans } from "~/server/db/schema";
+import { countryFrom, deviceFrom, isBot } from "~/server/scans/visitor";
 
 const isWebUrl = (value: string) => {
   try {
@@ -50,20 +51,38 @@ function notFoundPage() {
 
 // Redirects a dynamic QR code scan to its current destination.
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ shortCode: string }> },
 ) {
   const { shortCode } = await params;
   if (!shortCode || shortCode.length > 32) return notFoundPage();
 
   try {
+    const where = and(eq(qrCodes.shortCode, shortCode), eq(qrCodes.isDynamic, true));
+    const userAgent = request.headers.get("user-agent");
+
+    // Link previews and crawlers are sent on without being counted.
+    if (isBot(userAgent)) {
+      const target = await db.query.qrCodes.findFirst({ where, columns: { targetUrl: true } });
+      if (!target?.targetUrl || !isWebUrl(target.targetUrl)) return notFoundPage();
+      return NextResponse.redirect(target.targetUrl, { status: 307, headers: { "cache-control": "no-store" } });
+    }
+
     // Count the scan and read the destination in one statement, so
     // simultaneous scans can't overwrite each other's count.
     const [entry] = await db
       .update(qrCodes)
       .set({ scanCount: sql`${qrCodes.scanCount} + 1` })
-      .where(and(eq(qrCodes.shortCode, shortCode), eq(qrCodes.isDynamic, true)))
-      .returning({ targetUrl: qrCodes.targetUrl });
+      .where(where)
+      .returning({ id: qrCodes.id, targetUrl: qrCodes.targetUrl });
+
+    if (entry) {
+      const scan = { qrCodeId: entry.id, country: countryFrom(request.headers), device: deviceFrom(userAgent) };
+      // Written after the redirect is sent, so scanning stays fast.
+      after(() =>
+        db.insert(qrScans).values(scan).catch((error: unknown) => console.error("Couldn't record scan:", error)),
+      );
+    }
 
     if (!entry?.targetUrl || !isWebUrl(entry.targetUrl)) return notFoundPage();
 

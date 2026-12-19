@@ -222,6 +222,12 @@ export default function SavedQrCodesPage() {
                   <dd className="flex items-center gap-1.5 font-semibold">
                     <ScanLine className="size-4 text-route" aria-hidden="true" />
                     {viewing.scanCount.toLocaleString()}
+                    <Link
+                      href={`/dashboard/saved/${viewing.id}`}
+                      className="ml-auto text-sm font-medium text-route underline-offset-4 hover:underline"
+                    >
+                      Scan history
+                    </Link>
                   </dd>
                 </dl>
               ) : (

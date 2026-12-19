@@ -1,4 +1,5 @@
-import { Eye, Pencil, ScanLine, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Eye, Pencil, ScanLine, Trash2 } from "lucide-react";
 import { QrCode } from "~/components/qr/qr-code";
 import { typeMeta } from "~/components/dashboard/qr-content-fields";
 import { Button } from "~/components/ui/button";
@@ -68,10 +69,15 @@ export default function QrCodeCard({ qrCode, onDelete, onEdit, onView }: QrCodeC
             >
               {qrCode.targetUrl?.replace(/^https?:\/\//, "")}
             </a>
-            <p className="flex items-center gap-1.5 font-medium text-ink">
+            <Link
+              href={`/dashboard/saved/${qrCode.id}`}
+              className="inline-flex items-center gap-1.5 rounded-sm font-medium text-ink underline-offset-4 hover:text-route hover:underline"
+            >
               <ScanLine className="size-3.5 text-route" aria-hidden="true" />
               {qrCode.scanCount.toLocaleString()} {qrCode.scanCount === 1 ? "scan" : "scans"}
-            </p>
+              <span className="sr-only">, see scan history for {name}</span>
+              <ChevronRight className="size-3.5 text-ink-3" aria-hidden="true" />
+            </Link>
           </div>
         ) : (
           <p className="mt-2 line-clamp-2 text-sm break-all text-ink-2">{describeContent(qrCode)}</p>

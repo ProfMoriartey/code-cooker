@@ -9,6 +9,7 @@ import {
   integer,
   primaryKey,
   boolean,
+  index,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -101,6 +102,22 @@ export const qrCodes = createTable("qr_codes", {
   scanCount: integer("scan_count").default(0).notNull(),
 });
 
+// One row per scan of a dynamic code. No IP addresses or user agents are
+// kept: only when it happened, the country and a coarse device type.
+export const qrScans = createTable(
+  "qr_scans",
+  {
+    id: serial("id").primaryKey(),
+    qrCodeId: integer("qr_code_id")
+      .notNull()
+      .references(() => qrCodes.id, { onDelete: "cascade" }),
+    scannedAt: timestamp("scanned_at", { withTimezone: true }).defaultNow().notNull(),
+    country: varchar("country", { length: 2 }),
+    device: varchar("device", { length: 16, enum: ["phone", "tablet", "computer"] }),
+  },
+  (scan) => [index("qrgen_qr_scans_code_time_idx").on(scan.qrCodeId, scan.scannedAt)],
+);
+
 // --- Multi-Page Features ---
 export const multiPageSets = createTable("multi_page_sets", {
   id: serial("id").primaryKey(),
@@ -139,10 +156,18 @@ export const usersRelations = relations(users, ({ many }) => ({
   multiPageSets: many(multiPageSets), 
 }));
 
-export const qrCodesRelations = relations(qrCodes, ({ one }) => ({
+export const qrCodesRelations = relations(qrCodes, ({ one, many }) => ({
   user: one(users, {
     fields: [qrCodes.userId],
     references: [users.id],
+  }),
+  scans: many(qrScans),
+}));
+
+export const qrScansRelations = relations(qrScans, ({ one }) => ({
+  qrCode: one(qrCodes, {
+    fields: [qrScans.qrCodeId],
+    references: [qrCodes.id],
   }),
 }));
 

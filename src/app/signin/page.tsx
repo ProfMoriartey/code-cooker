@@ -12,6 +12,8 @@ const errors: Record<string, string> = {
   OAuthAccountNotLinked:
     "That email is already linked to the other sign-in option. Use the one you signed up with.",
   AccessDenied: "Sign-in was cancelled. Try again when you're ready.",
+  Configuration:
+    "That sign-in option isn't working right now. Try the other option, or try again later.",
 };
 
 function GoogleMark() {

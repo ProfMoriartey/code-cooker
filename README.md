@@ -11,7 +11,8 @@ Detour was called Code Cooker before. Links and QR codes made on `code-cooker.ve
 ## Features
 
 - **Static QR codes** for text, URLs, email, phone, SMS and Wi-Fi credentials
-- **Dynamic QR codes** that point to a short link (`/qr/[code]`), so you can change where they go after printing. Each scan is counted.
+- **Dynamic QR codes** that point to a short link (`/qr/[code]`), so you can change where they go after printing.
+- **Scan history** for dynamic codes: scans per day, devices and countries over 7, 30 or 90 days. No IP addresses are stored, and link previews and bots aren't counted.
 - **Link pages:** a link-in-bio page with its own short URL (`/m/[code]`), plus custom colours and icons
 - **Custom colours** for the foreground and background, with a live preview, presets and a scan-contrast warning
 - **Downloads** as high-resolution PNG or SVG
@@ -20,7 +21,7 @@ Detour was called Code Cooker before. Links and QR codes made on `code-cooker.ve
 
 ## How dynamic codes work
 
-The printed QR code holds a short URL, not the final destination. When someone scans it, a route handler looks up the code, adds one to its scan count, and redirects to the current target. Editing the target in the dashboard changes where every printed copy points.
+The printed QR code holds a short URL, not the final destination. When someone scans it, a route handler looks up the code, adds one to its scan count, records the day, device type and country (from Vercel's `x-vercel-ip-country` header), and redirects to the current target. Editing the target in the dashboard changes where every printed copy points.
 
 ## Tech stack
 
@@ -39,6 +40,14 @@ pnpm install
 cp .env.example .env   # database URL and OAuth credentials (see src/env.js)
 pnpm db:push
 pnpm dev
+```
+
+## Updating the database
+
+Schema changes ship as migrations in `drizzle/`. After pulling, apply them to your database (production too) before deploying:
+
+```bash
+pnpm db:push
 ```
 
 ---

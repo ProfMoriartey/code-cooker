@@ -29,6 +29,13 @@
       "when": 1776406492551,
       "tag": "0003_opposite_galactus",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797687991548,
+      "tag": "0004_scan_history",
+      "breakpoints": true
     }
   ]
 }
