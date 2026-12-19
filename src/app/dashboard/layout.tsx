@@ -1,49 +1,36 @@
-// src/app/dashboard/layout.tsx
-"use client"; // This component needs to be a client component to use useSession
+"use client";
 
 import { type ReactNode, useEffect } from "react";
-import { useSession } from "next-auth/react"; // Import useSession
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Sidebar from "~/components/dashboard/sidebar";
+import { BrandMark } from "~/components/brand";
 
-interface DashboardLayoutProps {
-  children: ReactNode;
-}
-
-export default function DashboardLayout({ children }: DashboardLayoutProps) {
+export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { data: session, status } = useSession();
   const router = useRouter();
 
   useEffect(() => {
-    // Redirect unauthenticated users to the home page
-    if (status === "unauthenticated") {
-      router.push("/");
-    }
+    if (status === "unauthenticated") router.push("/signin?callbackUrl=/dashboard");
   }, [status, router]);
 
-  // Show a loading state while the session is being fetched
-  if (status === "loading") {
+  if (status !== "authenticated") {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-gray-50 p-4">
-        <p className="text-xl text-gray-700">Loading dashboard...</p>
+      <main className="grid min-h-screen place-items-center bg-paper">
+        <div className="flex flex-col items-center gap-3 text-ink-2" role="status">
+          <BrandMark className="size-8 animate-pulse text-route" />
+          <p className="text-sm">{status === "loading" ? "Opening your dashboard" : "Taking you to sign in"}</p>
+        </div>
       </main>
     );
   }
 
-  // If unauthenticated, return null as the useEffect will handle the redirect
-  if (status === "unauthenticated") {
-    return null;
-  }
-
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50 md:flex-row">
-      {/* Pass the session to the Sidebar */}
+    <div className="flex min-h-screen flex-col bg-paper text-ink md:flex-row">
       <Sidebar session={session} />
-
-      {/* Main content area */}
-      <div className="flex flex-1 flex-col items-center p-4 sm:p-6 lg:p-8">
-        {children}
-      </div>
+      <main className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-12 lg:py-10">
+        <div className="mx-auto w-full max-w-[1120px]">{children}</div>
+      </main>
     </div>
   );
 }

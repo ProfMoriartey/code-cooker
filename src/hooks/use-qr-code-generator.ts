@@ -28,7 +28,7 @@ export function useQrCodeGenerator() {
       setFeedbackMessage(null);
       setIsError(false);
 
-      const title = (formData.get("title") as string) ?? null;
+      const title = ((formData.get("title") as string | null) ?? "").trim() || null;
       const fgColor = formData.get("foregroundColor") as string;
       const bgColor = formData.get("backgroundColor") as string;
       const isDynamic = formData.get("isDynamic") === "true";

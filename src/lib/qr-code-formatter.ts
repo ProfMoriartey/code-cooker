@@ -20,6 +20,7 @@ export function formatQrCodeData(
 
   switch (qrType) {
     case QrCodeType.EMAIL:
+      if (content.startsWith("mailto:")) break;
       const emailParts = content.split("?");
       const emailAddress = emailParts[0];
       const emailParams = emailParts.length > 1 ? `?${emailParts[1]}` : "";
@@ -27,10 +28,12 @@ export function formatQrCodeData(
       break;
 
     case QrCodeType.PHONE:
+      if (content.startsWith("tel:")) break;
       formattedData = `tel:${content.replace(/\D/g, "")}`;
       break;
 
     case QrCodeType.SMS:
+      if (content.startsWith("sms:")) break;
       const smsIndex = content.indexOf("?");
       const smsNumber = content
         .substring(0, smsIndex === -1 ? content.length : smsIndex)
@@ -41,6 +44,8 @@ export function formatQrCodeData(
       break;
 
     case QrCodeType.WIFI:
+      // The form builds the full Wi-Fi string itself, with escaping.
+      if (content.startsWith("WIFI:")) break;
       const wifiParts = content.split(",");
       if (wifiParts.length >= 3) {
         const ssid = wifiParts[0]?.trim() ?? "";

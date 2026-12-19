@@ -1,4 +1,3 @@
-// src/components/dashboard/delete-confirmation-modal.tsx
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +14,8 @@ type DeleteConfirmationModalProps = {
   isOpen: boolean;
   onConfirm: () => void;
   onCancel: () => void;
-  itemName?: string; // Optional: for more specific messages, e.g., "this QR code"
+  itemName?: string;
+  consequence?: string;
 };
 
 export default function DeleteConfirmationModal({
@@ -23,27 +23,26 @@ export default function DeleteConfirmationModal({
   onConfirm,
   onCancel,
   itemName = "item",
+  consequence,
 }: DeleteConfirmationModalProps) {
   return (
-    <AlertDialog open={isOpen} onOpenChange={onCancel}>
-      <AlertDialogContent>
+    <AlertDialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
+      <AlertDialogContent className="rounded-2xl">
         <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogTitle>Delete this {itemName}?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete your{" "}
-            <span className="font-semibold">{itemName}</span> and remove its
-            data from our servers.
+            {consequence ?? `You can't undo this.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
             <Button variant="outline" onClick={onCancel}>
-              Cancel
+              Keep it
             </Button>
           </AlertDialogCancel>
           <AlertDialogAction asChild>
             <Button variant="destructive" onClick={onConfirm}>
-              Delete
+              Delete {itemName}
             </Button>
           </AlertDialogAction>
         </AlertDialogFooter>

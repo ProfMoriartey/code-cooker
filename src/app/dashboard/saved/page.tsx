@@ -1,210 +1,242 @@
-// src/app/dashboard/saved-qr-codes/page.tsx
 "use client";
 
-import { useState, useEffect } from "react";
-
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Plus, ScanLine, Search } from "lucide-react";
 import { getUserQrCodes, updateQrCode } from "~/app/actions/qr-codes";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
-import { type QRCode } from "~/lib/types"; // Ensure QrCodeType is imported for QRCodeDisplay
-
-import SavedQrCodeList from "~/components/dashboard/saved-qr-code-list";
-import FeedbackDisplay from "~/components/shared/feedback-display";
 import DeleteConfirmationModal from "~/components/dashboard/delete-confirmation-modal";
+import { PageHeader } from "~/components/dashboard/page-header";
+import QrCodeCard, { describeContent, qrName, qrValue } from "~/components/dashboard/qr-code-card";
 import QrCodeEditForm from "~/components/dashboard/qr-code-edit-form";
+import { QrActions, QrCode } from "~/components/qr/qr-code";
+import FeedbackDisplay from "~/components/shared/feedback-display";
+import { Button } from "~/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "~/components/ui/dialog";
+import { Skeleton } from "~/components/ui/skeleton";
 import { useQrCodeDeletion } from "~/hooks/use-qr-code-deletion";
+import { type QRCode } from "~/lib/types";
+import { cn } from "~/lib/utils";
 
-// Import Shadcn UI Dialog components for the popup
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "~/components/ui/dialog";
-import { QRCodeDisplay } from "~/components/qr-code-display"; // Import QRCodeDisplay
+type Filter = "all" | "static" | "dynamic";
 
 export default function SavedQrCodesPage() {
-  const [userQrCodes, setUserQrCodes] = useState<QRCode[]>([]);
+  const [codes, setCodes] = useState<QRCode[]>([]);
+  const [loading, setLoading] = useState(true);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
-  const [isError, setIsError] = useState<boolean>(false);
-  const [editingQrCode, setEditingQrCode] = useState<QRCode | null>(null);
-  const [viewingQrCode, setViewingQrCode] = useState<QRCode | null>(null); // New state for QR code popup
+  const [isError, setIsError] = useState(false);
+  const [editing, setEditing] = useState<QRCode | null>(null);
+  const [viewing, setViewing] = useState<QRCode | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
 
-  const {
-    isDeleteModalOpen,
-
-    handleDeleteTrigger,
-    confirmDelete,
-    cancelDelete,
-  } = useQrCodeDeletion({ setFeedbackMessage, setIsError, setUserQrCodes });
+  const { isDeleteModalOpen, handleDeleteTrigger, confirmDelete, cancelDelete } = useQrCodeDeletion({
+    setFeedbackMessage,
+    setIsError,
+    setUserQrCodes: setCodes,
+  });
 
   useEffect(() => {
-    async function fetchCodes() {
-      try {
-        const codes = await getUserQrCodes();
-        setUserQrCodes(codes);
-      } catch (error) {
-        console.error("Failed to fetch QR codes:", error);
-        setFeedbackMessage("Failed to load QR codes.");
+    getUserQrCodes()
+      .then(setCodes)
+      .catch(() => {
+        setFeedbackMessage("Your QR codes didn't load. Refresh the page to try again.");
         setIsError(true);
-      }
-    }
-    void fetchCodes();
+      })
+      .finally(() => setLoading(false));
   }, []);
 
-  const handleEdit = (qrCode: QRCode) => {
-    setEditingQrCode(qrCode);
-    setViewingQrCode(null); // Close view popup if open
-  };
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return codes.filter((c) => {
+      if (filter === "static" && c.isDynamic) return false;
+      if (filter === "dynamic" && !c.isDynamic) return false;
+      if (!q) return true;
+      return [c.title, c.targetUrl, describeContent(c)].some((v) => v?.toLowerCase().includes(q));
+    });
+  }, [codes, query, filter]);
 
-  const handleSaveEdit = async (updatedQrCode: QRCode) => {
-    setFeedbackMessage("Saving changes...");
-    setIsError(false);
+  const totalScans = codes.reduce((n, c) => n + (c.isDynamic ? c.scanCount : 0), 0);
+  const dynamicCount = codes.filter((c) => c.isDynamic).length;
 
+  const handleSaveEdit = async (updated: QRCode) => {
+    setSaving(true);
+    setFeedbackMessage(null);
     try {
-      const result = await updateQrCode(updatedQrCode);
-
+      const result = await updateQrCode(updated);
       if (result.success) {
-        setUserQrCodes((prevCodes) =>
-          prevCodes.map((qr) =>
-            qr.id === updatedQrCode.id ? updatedQrCode : qr,
-          ),
-        );
-        setFeedbackMessage(result.message);
+        setCodes((prev) => prev.map((qr) => (qr.id === updated.id ? updated : qr)));
+        setFeedbackMessage(`Saved changes to ${qrName(updated.title, "your code")}.`);
         setIsError(false);
-        setEditingQrCode(null);
+        setEditing(null);
       } else {
-        setFeedbackMessage(result.message ?? "Failed to update QR code.");
+        setFeedbackMessage(result.message ?? "Changes weren't saved. Try again.");
         setIsError(true);
       }
-    } catch (error) {
-      console.error("Error saving QR code:", error);
-      setFeedbackMessage("An unexpected error occurred while saving.");
+    } catch {
+      setFeedbackMessage("Changes weren't saved. Check your connection and try again.");
       setIsError(true);
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleCancelEdit = () => {
-    setEditingQrCode(null);
-    setFeedbackMessage(null);
-    setIsError(false);
-  };
-
-  // New handler for viewing QR code in popup
-  const handleView = (qrCode: QRCode) => {
-    setViewingQrCode(qrCode);
-    setEditingQrCode(null); // Close edit form if open
-  };
-
-  // Handler to close the QR code popup
-  const handleCloseView = () => {
-    setViewingQrCode(null);
-  };
-
-  if (editingQrCode) {
+  if (editing) {
     return (
-      <div className="w-full max-w-4xl space-y-8">
-        <Card className="rounded-lg p-6 shadow-lg">
-          <CardHeader className="text-center">
-            <CardTitle className="text-3xl font-bold">Edit QR Code</CardTitle>
-            <CardDescription className="text-gray-600">
-              You are editing: {editingQrCode.title ?? "Untitled QR Code"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FeedbackDisplay message={feedbackMessage} isError={isError} />
-            <QrCodeEditForm
-              qrCode={editingQrCode}
-              onSave={handleSaveEdit}
-              onCancel={handleCancelEdit}
-            />
-          </CardContent>
-        </Card>
-      </div>
+      <>
+        <Button variant="ghost" size="sm" className="-ml-2 mb-4" onClick={() => setEditing(null)}>
+          <ArrowLeft /> QR codes
+        </Button>
+        <PageHeader title={`Edit ${qrName(editing.title, "code")}`} />
+        {isError && <FeedbackDisplay message={feedbackMessage} isError className="mb-6" />}
+        <QrCodeEditForm qrCode={editing} onSave={handleSaveEdit} onCancel={() => setEditing(null)} saving={saving} />
+      </>
     );
   }
 
-  // Determine the data to be displayed in the QR code image for the popup
-  const qrPopupData = viewingQrCode?.isDynamic
-    ? `${window.location.origin}/qr/${viewingQrCode.shortCode}`
-    : viewingQrCode?.data;
-
   return (
-    <div className="w-full max-w-4xl space-y-8">
-      <Card className="rounded-lg p-6 shadow-lg">
-        <CardHeader className="text-center">
-          <CardTitle className="text-3xl font-bold">
-            Your Saved QR Codes
-          </CardTitle>
-          <CardDescription className="text-gray-600">
-            Manage all your previously generated QR codes here.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FeedbackDisplay message={feedbackMessage} isError={isError} />
-          <SavedQrCodeList
-            userQrCodes={userQrCodes}
-            handleDelete={handleDeleteTrigger}
-            onEdit={handleEdit}
-            onView={handleView}
-          />
-        </CardContent>
-      </Card>
+    <>
+      <PageHeader
+        title="QR codes"
+        description={
+          loading
+            ? "Loading your codes"
+            : codes.length === 0
+              ? "Codes you save show up here."
+              : `${codes.length} ${codes.length === 1 ? "code" : "codes"}${
+                  dynamicCount ? `, ${totalScans.toLocaleString()} scans across your dynamic codes` : ""
+                }.`
+        }
+        actions={
+          <Button asChild>
+            <Link href="/dashboard">
+              <Plus /> New QR code
+            </Link>
+          </Button>
+        }
+      />
+
+      <FeedbackDisplay message={feedbackMessage} isError={isError} className="mb-6" />
+
+      {codes.length > 0 && (
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Search by name or content"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search QR codes"
+              className="h-10 w-full rounded-[10px] border border-input bg-surface pr-3 pl-9 text-sm outline-none focus-visible:border-route focus-visible:ring-[3px] focus-visible:ring-route/15"
+            />
+          </div>
+          <div role="radiogroup" aria-label="Show" className="inline-flex rounded-[10px] border border-line bg-surface p-1">
+            {(["all", "static", "dynamic"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="radio"
+                aria-checked={filter === f}
+                onClick={() => setFilter(f)}
+                className={cn(
+                  "rounded-md px-3 py-1 text-sm font-medium capitalize transition-colors",
+                  filter === f ? "bg-sunk text-ink" : "text-ink-2 hover:text-ink",
+                )}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-[150px] rounded-2xl bg-sunk" />
+          ))}
+        </div>
+      ) : codes.length === 0 ? (
+        <div className="flex flex-col items-center rounded-[20px] border border-dashed border-line-strong px-6 py-16 text-center">
+          <div className="w-24">
+            <QrCode value="" />
+          </div>
+          <h2 className="mt-5 text-lg font-semibold">No QR codes yet</h2>
+          <p className="mt-1 max-w-sm text-ink-2">Make your first one. It takes about a minute.</p>
+          <Button asChild className="mt-6">
+            <Link href="/dashboard">
+              <Plus /> New QR code
+            </Link>
+          </Button>
+        </div>
+      ) : shown.length === 0 ? (
+        <p className="py-12 text-center text-ink-2">No codes match that search.</p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {shown.map((qr) => (
+            <QrCodeCard
+              key={qr.id}
+              qrCode={qr}
+              onDelete={handleDeleteTrigger}
+              onEdit={(c) => {
+                setFeedbackMessage(null);
+                setEditing(c);
+              }}
+              onView={setViewing}
+            />
+          ))}
+        </div>
+      )}
+
       <DeleteConfirmationModal
         isOpen={isDeleteModalOpen}
         onConfirm={confirmDelete}
         onCancel={cancelDelete}
         itemName="QR code"
+        consequence="It's removed from your library. If it's a dynamic code, printed copies stop working."
       />
 
-      {/* QR Code Display Popup */}
-      <Dialog open={!!viewingQrCode} onOpenChange={handleCloseView}>
-        <DialogContent className="sm:max-w-[425px]">
+      <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
+        <DialogContent className="rounded-[20px] sm:max-w-[420px]">
           <DialogHeader>
-            <DialogTitle>{viewingQrCode?.title ?? "QR Code"}</DialogTitle>
+            <DialogTitle>{qrName(viewing?.title)}</DialogTitle>
             <DialogDescription>
-              {viewingQrCode?.isDynamic ? "Dynamic QR Code" : "Static QR Code"}
+              {viewing?.isDynamic ? "Dynamic code" : "Static code"}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex justify-center p-4">
-            {viewingQrCode && (
-              <QRCodeDisplay
-                initialData={qrPopupData ?? ""} // Pass the correct data for the QR code
-                initialType={viewingQrCode.type}
-                size={250} // Larger size for popup
-                foregroundColor={viewingQrCode.foregroundColor}
-                backgroundColor={viewingQrCode.backgroundColor}
+          {viewing && (
+            <div className="flex flex-col gap-5">
+              <div className="rounded-2xl bg-paper p-6">
+                <div className="qr-tile mx-auto w-full max-w-[240px] p-2.5" style={{ background: viewing.backgroundColor }}>
+                  <QrCode value={qrValue(viewing)} foreground={viewing.foregroundColor} background={viewing.backgroundColor} />
+                </div>
+              </div>
+              {viewing.isDynamic ? (
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                  <dt className="text-ink-3">Goes to</dt>
+                  <dd className="truncate">{viewing.targetUrl}</dd>
+                  <dt className="text-ink-3">Short link</dt>
+                  <dd className="truncate font-mono text-[13px]">{qrValue(viewing)}</dd>
+                  <dt className="text-ink-3">Scans</dt>
+                  <dd className="flex items-center gap-1.5 font-semibold">
+                    <ScanLine className="size-4 text-route" aria-hidden="true" />
+                    {viewing.scanCount.toLocaleString()}
+                  </dd>
+                </dl>
+              ) : (
+                <p className="text-sm break-all text-ink-2">{describeContent(viewing)}</p>
+              )}
+              <QrActions
+                value={qrValue(viewing)}
+                foreground={viewing.foregroundColor}
+                background={viewing.backgroundColor}
+                name={viewing.title}
               />
-            )}
-          </div>
-          {viewingQrCode?.isDynamic && (
-            <div className="space-y-1 text-center text-sm text-gray-700">
-              <p>
-                <span className="font-medium">Target URL:</span>{" "}
-                <span className="block truncate text-blue-600">
-                  {viewingQrCode.targetUrl}
-                </span>
-              </p>
-              <p>
-                <span className="font-medium">Short Code:</span>{" "}
-                <span className="block truncate">
-                  {viewingQrCode.shortCode}
-                </span>
-              </p>
-              <p>
-                <span className="font-medium">Scans:</span>{" "}
-                {viewingQrCode.scanCount}
-              </p>
             </div>
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

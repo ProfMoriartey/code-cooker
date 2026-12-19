@@ -11,7 +11,8 @@
 - **Static QR codes** for text, URLs, email, phone, SMS and Wi-Fi credentials
 - **Dynamic QR codes** that point to a short link (`/qr/[code]`), so you can change where they go after printing. Each scan is counted.
 - **Link pages:** a link-in-bio page with its own short URL (`/m/[code]`), plus custom colours and icons
-- **Custom colours** for the foreground and background, with a live preview
+- **Custom colours** for the foreground and background, with a live preview, presets and a scan-contrast warning
+- **Downloads** as high-resolution PNG or SVG
 - **Dashboard** to save, edit and delete your QR codes and link pages
 - **Sign in** with Google or GitHub (NextAuth)
 
@@ -27,7 +28,7 @@ The printed QR code holds a short URL, not the final destination. When someone s
 | Auth | NextAuth.js 5 with the Drizzle adapter (Google, GitHub) |
 | Data | PostgreSQL, Drizzle ORM |
 | UI | Tailwind CSS 4, Radix UI, react-colorful, lucide-react |
-| QR & IDs | next-qrcode, nanoid |
+| QR & IDs | qrcode (SVG and PNG export), nanoid |
 
 ## Run locally
 

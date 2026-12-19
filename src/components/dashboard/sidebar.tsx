@@ -1,126 +1,145 @@
-// src/components/dashboard/sidebar.tsx
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Home, QrCode, List, Menu, X, Layers, Library } from "lucide-react"; // Imported Layers icon
-import { useState } from "react";
-import AuthStatusAndActions from "~/components/dashboard/auth-status-and-actions";
+import { useEffect, useState } from "react";
+import { signOut } from "next-auth/react";
 import type { Session } from "next-auth";
+import { Home, Layers, LibraryBig, LogOut, Menu, QrCode, ScanLine, X } from "lucide-react";
+import { Brand } from "~/components/brand";
+import { cn } from "~/lib/utils";
 
-interface SidebarProps {
-  session: Session | null;
+const groups = [
+  {
+    label: "Create",
+    items: [
+      { name: "New QR code", href: "/dashboard", icon: QrCode, exact: true },
+      { name: "New link page", href: "/dashboard/link-pages", icon: Layers, exact: true },
+    ],
+  },
+  {
+    label: "Library",
+    items: [
+      { name: "QR codes", href: "/dashboard/saved", icon: ScanLine, exact: false },
+      { name: "Link pages", href: "/dashboard/saved-link-pages", icon: LibraryBig, exact: false },
+    ],
+  },
+];
+
+function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  return (
+    <div className="flex flex-col gap-6">
+      {groups.map((g) => (
+        <div key={g.label}>
+          <p className="px-3 pb-1.5 text-xs font-medium text-ink-3">{g.label}</p>
+          <ul className="flex flex-col gap-0.5">
+            {g.items.map((item) => {
+              const active =
+                pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`));
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[15px] font-medium transition-colors",
+                      active
+                        ? "bg-route-wash text-route-deep"
+                        : "text-ink-2 hover:bg-sunk hover:text-ink",
+                    )}
+                  >
+                    <item.icon className="size-[18px]" aria-hidden="true" />
+                    {item.name}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
 }
 
-export default function Sidebar({ session }: SidebarProps) {
-  const pathname = usePathname();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+function Account({ session }: { session: Session | null }) {
+  const user = session?.user;
+  const initial = (user?.name ?? user?.email ?? "?").charAt(0).toUpperCase();
+  return (
+    <div className="border-t border-line pt-4">
+      <div className="flex items-center gap-3 px-1">
+        {user?.image ? (
+          <Image src={user.image} alt="" width={36} height={36} className="size-9 rounded-full object-cover" />
+        ) : (
+          <span className="grid size-9 place-items-center rounded-full bg-route text-sm font-bold text-white" aria-hidden="true">
+            {initial}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold text-ink">{user?.name ?? "Your account"}</p>
+          {user?.email && <p className="truncate text-xs text-ink-3">{user.email}</p>}
+        </div>
+      </div>
+      <div className="mt-3 flex gap-1">
+        <Link
+          href="/"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm text-ink-2 hover:bg-sunk hover:text-ink"
+        >
+          <Home className="size-4" aria-hidden="true" /> Home
+        </Link>
+        <button
+          type="button"
+          onClick={() => void signOut({ callbackUrl: "/" })}
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm text-ink-2 hover:bg-danger-wash hover:text-danger"
+        >
+          <LogOut className="size-4" aria-hidden="true" /> Sign out
+        </button>
+      </div>
+    </div>
+  );
+}
 
-  const navItems = [
-    {
-      name: "Generate QR Code",
-      href: "/dashboard",
-      icon: QrCode,
-      isActive: pathname === "/dashboard",
-    },
-    {
-      name: "Saved QR Codes",
-      href: "/dashboard/saved",
-      icon: List,
-      isActive: pathname === "/dashboard/saved",
-    },
-    {
-      name: "Link Pages",
-      href: "/dashboard/link-pages",
-      icon: Layers,
-      isActive: pathname === "/dashboard/link-pages",
-    },
-    {
-      name: "Saved Link Pages",
-      href: "/dashboard/saved-link-pages",
-      icon: Library,
-      isActive: pathname === "/dashboard/saved-link-pages",
-    },
-  ];
+export default function Sidebar({ session }: { session: Session | null }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => setOpen(false), [pathname]);
 
   return (
     <>
-      {/* Mobile Header (Burger Menu) */}
-      <div className="sticky top-0 z-10 flex w-full items-center justify-between rounded-b-lg bg-white p-4 shadow-md md:hidden">
-        <div className="flex items-center gap-2 text-2xl font-bold text-gray-800">
-          <Home className="h-6 w-6 text-indigo-600" /> Dashboard
+      {/* Phones: top bar with a menu. */}
+      <div className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur md:hidden">
+        <div className="flex h-14 items-center justify-between px-4">
+          <Brand href="/dashboard" />
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="grid size-10 place-items-center rounded-lg text-ink hover:bg-sunk"
+          >
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
         </div>
-        <button
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
-          className="rounded-md p-2 text-gray-700 hover:bg-gray-100 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-          aria-label="Toggle navigation menu"
-        >
-          {isMenuOpen ? (
-            <X className="h-6 w-6" />
-          ) : (
-            <Menu className="h-6 w-6" />
-          )}
-        </button>
+        {open && (
+          <nav id="mobile-nav" className="border-t border-line px-3 pt-4 pb-4">
+            <NavList pathname={pathname} onNavigate={() => setOpen(false)} />
+            <div className="mt-6">
+              <Account session={session} />
+            </div>
+          </nav>
+        )}
       </div>
 
-      {/* Mobile Dropdown Menu */}
-      {isMenuOpen && (
-        <nav className="absolute top-[72px] left-0 z-10 w-full rounded-b-lg bg-white p-4 shadow-lg md:hidden">
-          <ul className="mb-4 space-y-2">
-            {navItems.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} passHref>
-                  <div
-                    onClick={() => setIsMenuOpen(false)}
-                    className={`flex items-center rounded-md p-3 text-lg font-medium transition-colors duration-200 ${
-                      item.isActive
-                        ? "bg-indigo-100 text-indigo-700 shadow-sm"
-                        : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                    } `}
-                  >
-                    <item.icon className="mr-3 h-5 w-5" />
-                    {item.name}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {/* Auth status for mobile */}
-          <div className="mt-4 border-t pt-4">
-            <AuthStatusAndActions session={session} />
-          </div>
+      {/* Wide screens: fixed sidebar. */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 md:flex">
+        <Brand href="/dashboard" className="px-3" />
+        <nav className="mt-8 flex-1" aria-label="Dashboard">
+          <NavList pathname={pathname} />
         </nav>
-      )}
-
-      {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 flex-col rounded-r-lg bg-white p-4 shadow-md md:flex">
-        <div className="mb-8 flex items-center gap-2 text-2xl font-bold text-gray-800">
-          <Home className="h-6 w-6 text-indigo-600" /> Dashboard
-        </div>
-        <nav className="flex-1">
-          <ul className="space-y-2">
-            {navItems.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} passHref>
-                  <div
-                    className={`flex items-center rounded-md p-3 text-lg font-medium transition-colors duration-200 ${
-                      item.isActive
-                        ? "bg-indigo-100 text-indigo-700 shadow-sm"
-                        : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                    } `}
-                  >
-                    <item.icon className="mr-3 h-5 w-5" />
-                    {item.name}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        {/* Auth status for desktop */}
-        <div className="mt-auto border-t pt-4">
-          <AuthStatusAndActions session={session} />
-        </div>
+        <Account session={session} />
       </aside>
     </>
   );
