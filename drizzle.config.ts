@@ -8,5 +8,5 @@ export default {
   dbCredentials: {
     url: env.DATABASE_URL,
   },
-  tablesFilter: ["code-cooker_*"],
+  tablesFilter: ["qrgen_*"],
 } satisfies Config;
