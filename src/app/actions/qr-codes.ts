@@ -1,12 +1,20 @@
 // src/app/actions/qr-codes.ts
 "use server";
 
+import { and, eq } from "drizzle-orm";
+import { customAlphabet } from "nanoid";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { qrCodes } from "~/server/db/schema";
-import { eq } from "drizzle-orm";
+import {
+  dynamicQrInput,
+  firstIssue,
+  idSchema,
+  qrUpdateInput,
+  staticQrInput,
+  webUrl,
+} from "~/server/validation";
 import { QrCodeType, type QRCode } from "~/lib/types";
-import { customAlphabet } from 'nanoid';
 
 interface CreateStaticQrCodeInput {
   data: string;
@@ -29,14 +37,18 @@ export async function createQrCode(input: CreateStaticQrCodeInput) {
   const session = await auth();
   if (!session?.user?.id) return { success: false, error: "Not authenticated.", details: null, qrCode: null };
 
+  const parsed = staticQrInput.safeParse(input);
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error), details: null, qrCode: null };
+  const v = parsed.data;
+
   try {
     const [newQrCode] = await db.insert(qrCodes).values({
       userId: session.user.id,
-      data: input.data,
-      type: input.type,
-      title: input.title,
-      foregroundColor: input.foregroundColor,
-      backgroundColor: input.backgroundColor,
+      data: v.data,
+      type: v.type,
+      title: v.title,
+      foregroundColor: v.foregroundColor,
+      backgroundColor: v.backgroundColor,
       isDynamic: false,
       shortCode: null,
       targetUrl: null,
@@ -53,13 +65,17 @@ export async function createQrCode(input: CreateStaticQrCodeInput) {
     return { success: true, qrCode: resultQrCode, error: null, details: null };
   } catch (error: unknown) {
     console.error("Database error creating static QR code:", error);
-    return { success: false, error: "Database error.", details: error instanceof Error ? error.message : "Unknown error", qrCode: null };
+    return { success: false, error: "The code wasn't saved. Try again.", details: null, qrCode: null };
   }
 }
 
 export async function createDynamicQrCode(input: CreateDynamicQrCodeInput) {
   const session = await auth();
   if (!session?.user?.id) return { success: false, error: "Not authenticated.", qrCode: null };
+
+  const parsed = dynamicQrInput.safeParse(input);
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error), qrCode: null };
+  const v = parsed.data;
 
   const shortCode = generateShortCode();
 
@@ -68,12 +84,12 @@ export async function createDynamicQrCode(input: CreateDynamicQrCodeInput) {
       userId: session.user.id,
       data: shortCode,
       type: QrCodeType.URL,
-      title: input.title,
-      foregroundColor: input.foregroundColor,
-      backgroundColor: input.backgroundColor,
+      title: v.title,
+      foregroundColor: v.foregroundColor,
+      backgroundColor: v.backgroundColor,
       isDynamic: true,
       shortCode: shortCode,
-      targetUrl: input.targetUrl,
+      targetUrl: v.targetUrl,
       scanCount: 0,
     }).returning();
 
@@ -87,7 +103,7 @@ export async function createDynamicQrCode(input: CreateDynamicQrCodeInput) {
     return { success: true, qrCode: resultQrCode, error: null };
   } catch (error: unknown) {
     console.error("Database error creating dynamic QR code:", error);
-    return { success: false, error: error instanceof Error ? error.message : "Unknown error", qrCode: null };
+    return { success: false, error: "The code wasn't saved. Try again.", qrCode: null };
   }
 }
 
@@ -114,39 +130,58 @@ export async function getUserQrCodes(): Promise<QRCode[]> {
 export async function deleteQrCode(id: number) {
   const session = await auth();
   if (!session?.user?.id) return { success: false, message: "Not authenticated." };
+  if (!idSchema.safeParse(id).success) return { success: false, message: "QR code not found." };
 
   try {
-    const result = await db.delete(qrCodes).where(eq(qrCodes.id, id)).returning({ id: qrCodes.id });
-    if (result.length === 0 || result[0]?.id !== id) return { success: false, message: "QR Code not found." };
-    return { success: true, message: "QR Code deleted successfully!" };
+    // Only the owner's row can match.
+    const result = await db
+      .delete(qrCodes)
+      .where(and(eq(qrCodes.id, id), eq(qrCodes.userId, session.user.id)))
+      .returning({ id: qrCodes.id });
+    if (result.length === 0) return { success: false, message: "QR code not found." };
+    return { success: true, message: "QR code deleted." };
   } catch (error: unknown) {
     console.error("Database error deleting QR code:", error);
-    return { success: false, message: error instanceof Error ? error.message : "Unknown error" };
+    return { success: false, message: "The code wasn't deleted. Try again." };
   }
 }
 
 export async function updateQrCode(updatedQrCode: QRCode) {
   const session = await auth();
   if (!session?.user?.id) return { success: false, message: "Not authenticated." };
-  if (!updatedQrCode.id) return { success: false, message: "QR code ID is missing." };
+
+  const parsed = qrUpdateInput.safeParse(updatedQrCode);
+  if (!parsed.success) return { success: false, message: firstIssue(parsed.error) };
+  const v = parsed.data;
+  const owned = and(eq(qrCodes.id, v.id), eq(qrCodes.userId, session.user.id));
 
   try {
-    const result = await db.update(qrCodes).set({
-      title: updatedQrCode.title,
-      data: updatedQrCode.data,
-      type: updatedQrCode.type,
-      foregroundColor: updatedQrCode.foregroundColor,
-      backgroundColor: updatedQrCode.backgroundColor,
-      isDynamic: updatedQrCode.isDynamic,
-      shortCode: updatedQrCode.shortCode,
-      targetUrl: updatedQrCode.targetUrl,
-      scanCount: updatedQrCode.scanCount,
-    }).where(eq(qrCodes.id, updatedQrCode.id)).returning({ id: qrCodes.id });
+    const existing = await db.query.qrCodes.findFirst({ where: owned });
+    if (!existing) return { success: false, message: "QR code not found." };
 
+    // isDynamic, shortCode and scanCount never come from the client.
+    const changes: Partial<typeof qrCodes.$inferInsert> = {
+      title: v.title,
+      foregroundColor: v.foregroundColor,
+      backgroundColor: v.backgroundColor,
+      updatedAt: new Date(),
+    };
+
+    if (existing.isDynamic) {
+      const target = webUrl.safeParse(v.targetUrl ?? "");
+      if (!target.success) return { success: false, message: firstIssue(target.error) };
+      changes.targetUrl = target.data;
+    } else {
+      if (!v.data) return { success: false, message: "Add something for the code to hold." };
+      changes.data = v.data;
+      if (v.type) changes.type = v.type;
+    }
+
+    const result = await db.update(qrCodes).set(changes).where(owned).returning({ id: qrCodes.id });
     if (result.length === 0) return { success: false, message: "QR code not found." };
-    return { success: true, message: "QR code updated successfully!" };
+    return { success: true, message: "QR code updated." };
   } catch (error: unknown) {
     console.error("Database error updating QR code:", error);
-    return { success: false, message: error instanceof Error ? error.message : "Unknown error" };
+    return { success: false, message: "Changes weren't saved. Try again." };
   }
 }
