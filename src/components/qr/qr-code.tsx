@@ -8,43 +8,64 @@ import { cn } from "~/lib/utils";
 
 const MARGIN = 2;
 
-type Matrix = { size: number; path: string };
+/** plate: the clear square in the middle that holds a logo, in module units. */
+type Matrix = { size: number; path: string; plate: { x: number; size: number } | null };
 
-function buildMatrix(value: string): Matrix | null {
+/** Share of the code's width a logo may cover. Level H error correction recovers up to 30% damage. */
+const LOGO_SHARE = 0.24;
+
+function buildMatrix(value: string, withLogo = false): Matrix | null {
   if (!value) return null;
   try {
-    const qr = QRCode.create(value, { errorCorrectionLevel: "M" });
+    const qr = QRCode.create(value, { errorCorrectionLevel: withLogo ? "H" : "M" });
     const { size, data } = qr.modules;
+    let plate: Matrix["plate"] = null;
+    if (withLogo) {
+      let p = Math.round(size * LOGO_SHARE);
+      if ((size - p) % 2) p += 1; // keep it centred on the module grid
+      plate = { x: (size - p) / 2, size: p };
+    }
+    const covered = (x: number, y: number) =>
+      plate !== null && x >= plate.x && x < plate.x + plate.size && y >= plate.x && y < plate.x + plate.size;
     let path = "";
     for (let y = 0; y < size; y++) {
       let x = 0;
       while (x < size) {
-        if (!data[y * size + x]) {
+        if (!data[y * size + x] || covered(x, y)) {
           x++;
           continue;
         }
         const start = x;
-        while (x < size && data[y * size + x]) x++;
+        while (x < size && data[y * size + x] && !covered(x, y)) x++;
         path += `M${start + MARGIN} ${y + MARGIN}h${x - start}v1h-${x - start}z`;
       }
     }
-    return { size: size + MARGIN * 2, path };
+    return { size: size + MARGIN * 2, path, plate: plate && { x: plate.x + MARGIN, size: plate.size } };
   } catch {
     return null;
   }
 }
 
-export function useQrMatrix(value: string) {
-  return useMemo(() => buildMatrix(value), [value]);
+export function useQrMatrix(value: string, withLogo = false) {
+  return useMemo(() => buildMatrix(value, withLogo), [value, withLogo]);
 }
 
-function svgMarkup(m: Matrix, fg: string, bg: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${m.size} ${m.size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${bg}"/><path d="${m.path}" fill="${fg}"/></svg>`;
+const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+
+function logoMarkup(m: Matrix, bg: string, logo: string) {
+  if (!m.plate) return "";
+  const { x, size } = m.plate;
+  const pad = size * 0.08;
+  return `<rect x="${x}" y="${x}" width="${size}" height="${size}" rx="${size * 0.18}" fill="${bg}"/><image href="${escapeAttr(logo)}" x="${x + pad}" y="${x + pad}" width="${size - pad * 2}" height="${size - pad * 2}" preserveAspectRatio="xMidYMid meet"/>`;
 }
 
-async function pngBlob(m: Matrix, fg: string, bg: string, px = 1024) {
+function svgMarkup(m: Matrix, fg: string, bg: string, logo?: string | null) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${m.size} ${m.size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${bg}"/><path d="${m.path}" fill="${fg}"/>${logo ? logoMarkup(m, bg, logo) : ""}</svg>`;
+}
+
+async function pngBlob(m: Matrix, fg: string, bg: string, logo?: string | null, px = 1024) {
   const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup(m, fg, bg))}`;
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup(m, fg, bg, logo))}`;
   await img.decode();
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = px;
@@ -75,6 +96,8 @@ interface QrCodeProps {
   background?: string;
   className?: string;
   label?: string;
+  /** A data: URL drawn in the middle of the code. */
+  logo?: string | null;
 }
 
 /** The code itself, drawn as crisp SVG so it stays sharp at any size. */
@@ -84,8 +107,9 @@ export function QrCode({
   background = "#FFFFFF",
   className,
   label,
+  logo,
 }: QrCodeProps) {
-  const m = useQrMatrix(value);
+  const m = useQrMatrix(value, !!logo);
   if (!m) {
     return (
       <div
@@ -107,6 +131,19 @@ export function QrCode({
     >
       <rect width="100%" height="100%" fill={background} />
       <path d={m.path} fill={foreground} />
+      {logo && m.plate && (
+        <>
+          <rect x={m.plate.x} y={m.plate.x} width={m.plate.size} height={m.plate.size} rx={m.plate.size * 0.18} fill={background} />
+          <image
+            href={logo}
+            x={m.plate.x + m.plate.size * 0.08}
+            y={m.plate.x + m.plate.size * 0.08}
+            width={m.plate.size * 0.84}
+            height={m.plate.size * 0.84}
+            preserveAspectRatio="xMidYMid meet"
+          />
+        </>
+      )}
     </svg>
   );
 }
@@ -139,11 +176,12 @@ interface QrActionsProps {
   background: string;
   name?: string | null;
   className?: string;
+  logo?: string | null;
 }
 
 /** Download as PNG or SVG, or copy the image. */
-export function QrActions({ value, foreground, background, name, className }: QrActionsProps) {
-  const m = useQrMatrix(value);
+export function QrActions({ value, foreground, background, name, className, logo }: QrActionsProps) {
+  const m = useQrMatrix(value, !!logo);
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const file = slug(name ?? "qr-code");
 
@@ -151,7 +189,7 @@ export function QrActions({ value, foreground, background, name, className }: Qr
 
   const copy = async () => {
     try {
-      const blob = await pngBlob(m, foreground, background);
+      const blob = await pngBlob(m, foreground, background, logo);
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       setStatus("copied");
     } catch {
@@ -164,7 +202,7 @@ export function QrActions({ value, foreground, background, name, className }: Qr
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       <Button
         type="button"
-        onClick={async () => save(await pngBlob(m, foreground, background), `${file}.png`)}
+        onClick={async () => save(await pngBlob(m, foreground, background, logo), `${file}.png`)}
       >
         <Download /> PNG
       </Button>
@@ -172,7 +210,7 @@ export function QrActions({ value, foreground, background, name, className }: Qr
         type="button"
         variant="outline"
         onClick={() =>
-          save(new Blob([svgMarkup(m, foreground, background)], { type: "image/svg+xml" }), `${file}.svg`)
+          save(new Blob([svgMarkup(m, foreground, background, logo)], { type: "image/svg+xml" }), `${file}.svg`)
         }
       >
         <Download /> SVG

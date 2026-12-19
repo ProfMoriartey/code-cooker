@@ -27,6 +27,9 @@ export type QRCode = {
   shortCode: string | null; // The unique short identifier for dynamic QR codes
   targetUrl: string | null; // The URL the dynamic QR code redirects to
   scanCount: number; // Number of times the dynamic QR code has been scanned
+  logo?: string | null; // data: URL shown in the middle of the code
+  paused?: boolean;
+  expiresAt?: Date | null;
 };
 
 // --- Multi-Page (Link-in-Bio) Types ---

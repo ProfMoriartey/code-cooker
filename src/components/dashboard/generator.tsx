@@ -18,7 +18,7 @@ import { dynamicQrUrl, linkPageUrl } from "~/lib/site";
 import { QrCodeType, type MultiPageSet } from "~/lib/types";
 import { cn } from "~/lib/utils";
 
-type Saved = { value: string; title: string | null; fg: string; bg: string; dynamic: boolean };
+type Saved = { value: string; title: string | null; fg: string; bg: string; dynamic: boolean; logo: string | null };
 
 function KindToggle({ dynamic, onChange }: { dynamic: boolean; onChange: (d: boolean) => void }) {
   const options = [
@@ -74,6 +74,7 @@ export function Generator({ pages }: { pages: MultiPageSet[] }) {
   const [title, setTitle] = useState("");
   const [targetUrl, setTargetUrl] = useState("");
   const [pageId, setPageId] = useState<string>("");
+  const [logo, setLogo] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Saved | null>(null);
 
@@ -92,7 +93,7 @@ export function Generator({ pages }: { pages: MultiPageSet[] }) {
   useEffect(() => {
     if (saved) setSaved(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [content, dynamic, targetUrl, foregroundColor, backgroundColor]);
+  }, [content, dynamic, targetUrl, foregroundColor, backgroundColor, logo]);
 
   const preview = dynamic ? "" : content ? (formatQrCodeData(content, type).formattedData ?? "") : "";
   const shown = saved?.value ?? preview;
@@ -104,6 +105,7 @@ export function Generator({ pages }: { pages: MultiPageSet[] }) {
     fd.set("foregroundColor", foregroundColor);
     fd.set("backgroundColor", backgroundColor);
     fd.set("isDynamic", String(dynamic));
+    if (logo) fd.set("logo", logo);
     if (dynamic) fd.set("targetUrl", targetUrl.trim());
     else {
       fd.set("data", content);
@@ -120,6 +122,7 @@ export function Generator({ pages }: { pages: MultiPageSet[] }) {
       fg: foregroundColor,
       bg: backgroundColor,
       dynamic: created.isDynamic,
+      logo: created.logo ?? null,
     });
   };
 
@@ -129,6 +132,7 @@ export function Generator({ pages }: { pages: MultiPageSet[] }) {
     setTitle("");
     setTargetUrl("");
     setPageId("");
+    setLogo(null);
     setFormKey((k) => k + 1);
   };
 
@@ -201,12 +205,14 @@ export function Generator({ pages }: { pages: MultiPageSet[] }) {
             </FormSection>
           )}
 
-          <FormSection title="Colors">
+          <FormSection title="Look">
             <QrStyleFields
               foreground={foregroundColor}
               background={backgroundColor}
               onForeground={setForegroundColor}
               onBackground={setBackgroundColor}
+              logo={logo}
+              onLogo={setLogo}
             />
           </FormSection>
 
@@ -234,7 +240,7 @@ export function Generator({ pages }: { pages: MultiPageSet[] }) {
             </div>
             <div className="mt-4 rounded-2xl bg-paper p-6">
               <div className="qr-tile mx-auto w-full max-w-[180px] p-2.5 lg:max-w-[240px]" style={{ background: saved?.bg ?? backgroundColor }}>
-                <QrCode value={shown} foreground={saved?.fg ?? foregroundColor} background={saved?.bg ?? backgroundColor} />
+                <QrCode value={shown} foreground={saved?.fg ?? foregroundColor} background={saved?.bg ?? backgroundColor} logo={saved ? saved.logo : logo} />
               </div>
             </div>
 
@@ -245,7 +251,7 @@ export function Generator({ pages }: { pages: MultiPageSet[] }) {
                     Short link: <span className="font-mono text-[13px] break-all text-ink">{saved.value}</span>
                   </p>
                 )}
-                <QrActions value={saved.value} foreground={saved.fg} background={saved.bg} name={saved.title} />
+                <QrActions value={saved.value} foreground={saved.fg} background={saved.bg} name={saved.title} logo={saved.logo} />
                 <div className="flex flex-wrap gap-2 border-t border-line pt-4">
                   <Button type="button" variant="outline" size="sm" onClick={startOver}>
                     <Plus /> Make another

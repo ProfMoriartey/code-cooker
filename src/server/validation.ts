@@ -12,6 +12,12 @@ const hasProtocol = (value: string, allowed: string[]) => {
   }
 };
 
+/** A small uploaded image, already resized in the browser. SVG isn't accepted: it can carry scripts. */
+export const imageDataUrl = z
+  .string()
+  .max(200_000, "That image is too large. Try a smaller one.")
+  .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/, "Use a PNG, JPG or WebP image.");
+
 export const idSchema = z.number({ message: "That item wasn't found." }).int().positive();
 
 export const hexColor = z
@@ -48,6 +54,7 @@ export const staticQrInput = z.object({
   title,
   foregroundColor: hexColor,
   backgroundColor: hexColor,
+  logo: imageDataUrl.nullish(),
 });
 
 export const dynamicQrInput = z.object({
@@ -55,6 +62,7 @@ export const dynamicQrInput = z.object({
   title,
   foregroundColor: hexColor,
   backgroundColor: hexColor,
+  logo: imageDataUrl.nullish(),
 });
 
 /** The only fields an owner may change. Scan counts and short codes are never taken from the client. */
@@ -66,6 +74,9 @@ export const qrUpdateInput = z.object({
   targetUrl: z.string().nullable().optional(),
   foregroundColor: hexColor,
   backgroundColor: hexColor,
+  logo: imageDataUrl.nullish(),
+  paused: z.boolean().optional(),
+  expiresAt: z.date({ message: "Pick a valid end date." }).nullish(),
 });
 
 export const linkPageInput = z.object({

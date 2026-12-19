@@ -21,6 +21,13 @@ export function describeContent(qr: QRCode) {
 export const qrName = (title: string | null | undefined, fallback = "Untitled code") =>
   title?.trim() ? title : fallback;
 
+/** Whether a dynamic code currently redirects. */
+export function codeStatus(qr: Pick<QRCode, "paused" | "expiresAt">): "Live" | "Paused" | "Ended" {
+  if (qr.paused) return "Paused";
+  if (qr.expiresAt && new Date(qr.expiresAt) <= new Date()) return "Ended";
+  return "Live";
+}
+
 export const qrValue = (qr: QRCode, origin?: string) =>
   qr.isDynamic && qr.shortCode ? dynamicQrUrl(qr.shortCode, origin) : qr.data;
 
@@ -35,6 +42,7 @@ export default function QrCodeCard({ qrCode, onDelete, onEdit, onView }: QrCodeC
   const meta = typeMeta[qrCode.type] ?? typeMeta.text;
   const name = qrName(qrCode.title);
   const origin = useOrigin();
+  const status = codeStatus(qrCode);
   return (
     <article className="group flex gap-4 rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-line-strong">
       <button
@@ -44,15 +52,21 @@ export default function QrCodeCard({ qrCode, onDelete, onEdit, onView }: QrCodeC
         style={{ background: qrCode.backgroundColor }}
         aria-label={`Open ${name}`}
       >
-        <QrCode value={qrValue(qrCode, origin)} foreground={qrCode.foregroundColor} background={qrCode.backgroundColor} label="" />
+        <QrCode value={qrValue(qrCode, origin)} foreground={qrCode.foregroundColor} background={qrCode.backgroundColor} logo={qrCode.logo} label="" />
       </button>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
           <h3 className="truncate font-semibold">{name}</h3>
           {qrCode.isDynamic && (
-            <span className="shrink-0 rounded-full bg-route-wash px-2 py-0.5 text-xs font-medium text-route-deep">
-              Dynamic
+            <span
+              className={
+                status === "Live"
+                  ? "shrink-0 rounded-full bg-route-wash px-2 py-0.5 text-xs font-medium text-route-deep"
+                  : "shrink-0 rounded-full bg-signal-wash px-2 py-0.5 text-xs font-medium text-signal-ink"
+              }
+            >
+              {status === "Live" ? "Dynamic" : status}
             </span>
           )}
         </div>

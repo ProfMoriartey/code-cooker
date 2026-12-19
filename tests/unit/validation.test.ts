@@ -54,6 +54,20 @@ describe("updates", () => {
   });
 });
 
+describe("logos", () => {
+  const base = { data: "hi", type: QrCodeType.TEXT, title: null, ...colors };
+  it("accepts small PNG, JPEG and WebP data URLs", () => {
+    for (const t of ["png", "jpeg", "webp"]) {
+      expect(staticQrInput.safeParse({ ...base, logo: `data:image/${t};base64,iVBORw0KGgo=` }).success).toBe(true);
+    }
+  });
+  it("refuses SVG, remote URLs and huge images", () => {
+    for (const logo of ["data:image/svg+xml;base64,PHN2Zz4=", "https://example.com/logo.png", `data:image/png;base64,${"A".repeat(200_001)}`]) {
+      expect(staticQrInput.safeParse({ ...base, logo }).success).toBe(false);
+    }
+  });
+});
+
 describe("link pages", () => {
   const page = (links: { label: string; url: string }[]) => ({
     title: "Rivera Ceramics",

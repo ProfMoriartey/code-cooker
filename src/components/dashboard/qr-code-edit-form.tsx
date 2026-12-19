@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ScanLine } from "lucide-react";
+import { CalendarX, PauseCircle, ScanLine } from "lucide-react";
 import { FormSection } from "~/components/dashboard/page-header";
 import { typeMeta } from "~/components/dashboard/qr-content-fields";
 import { QrStyleFields } from "~/components/dashboard/qr-style-fields";
@@ -12,6 +12,11 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 import { QrCodeType, type QRCode } from "~/lib/types";
+
+/** yyyy-mm-dd in the viewer's time zone, for date inputs. */
+const toDateInput = (d: Date) => d.toLocaleDateString("en-CA");
+/** The last moment of a yyyy-mm-dd day in the viewer's time zone. */
+const endOfDay = (day: string) => new Date(`${day}T23:59:59.999`);
 
 interface QrCodeEditFormProps {
   qrCode: QRCode;
@@ -26,6 +31,9 @@ export default function QrCodeEditForm({ qrCode, onSave, onCancel, saving }: QrC
   const [targetUrl, setTargetUrl] = useState(qrCode.targetUrl ?? "");
   const [fg, setFg] = useState(qrCode.foregroundColor ?? "#000000");
   const [bg, setBg] = useState(qrCode.backgroundColor ?? "#FFFFFF");
+  const [logo, setLogo] = useState<string | null>(qrCode.logo ?? null);
+  const [paused, setPaused] = useState(!!qrCode.paused);
+  const [endDate, setEndDate] = useState(qrCode.expiresAt ? toDateInput(new Date(qrCode.expiresAt)) : "");
 
   const origin = useOrigin();
   const preview = qrCode.isDynamic ? qrValue(qrCode, origin) : content;
@@ -42,6 +50,9 @@ export default function QrCodeEditForm({ qrCode, onSave, onCancel, saving }: QrC
       targetUrl: qrCode.isDynamic ? target : null,
       foregroundColor: fg,
       backgroundColor: bg,
+      logo,
+      paused: qrCode.isDynamic ? paused : false,
+      expiresAt: qrCode.isDynamic && endDate ? endOfDay(endDate) : null,
     });
   };
 
@@ -80,8 +91,46 @@ export default function QrCodeEditForm({ qrCode, onSave, onCancel, saving }: QrC
           </FormSection>
         )}
 
-        <FormSection title="Colors">
-          <QrStyleFields foreground={fg} background={bg} onForeground={setFg} onBackground={setBg} />
+        {qrCode.isDynamic && (
+          <FormSection
+            title="Availability"
+            description="A paused or ended code shows a short notice instead of sending people on. You can turn it back on anytime."
+          >
+            <div className="flex flex-col gap-4">
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface p-3.5 has-[:checked]:border-signal has-[:checked]:bg-signal-wash">
+                <input
+                  type="checkbox"
+                  checked={paused}
+                  onChange={(e) => setPaused(e.target.checked)}
+                  className="mt-0.5 size-4 accent-[var(--color-route)]"
+                />
+                <span>
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <PauseCircle className="size-4 text-ink-2" aria-hidden="true" /> Pause this code
+                  </span>
+                  <span className="mt-0.5 block text-sm text-ink-2">Scans show &ldquo;This code is paused&rdquo; until you turn it back on.</span>
+                </span>
+              </label>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="qr-end" className="flex items-center gap-1.5 text-sm font-medium">
+                  <CalendarX className="size-4 text-ink-2" aria-hidden="true" /> Stop working after
+                </label>
+                <div className="flex items-center gap-2">
+                  <Input id="qr-end" type="date" value={endDate} min={toDateInput(new Date())} onChange={(e) => setEndDate(e.target.value)} className="w-auto" />
+                  {endDate && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setEndDate("")}>
+                      No end date
+                    </Button>
+                  )}
+                </div>
+                <p className="text-[13px] text-ink-3">Optional. The code stops at the end of that day, in your time zone. Good for events and offers.</p>
+              </div>
+            </div>
+          </FormSection>
+        )}
+
+        <FormSection title="Look">
+          <QrStyleFields foreground={fg} background={bg} onForeground={setFg} onBackground={setBg} logo={logo} onLogo={setLogo} />
         </FormSection>
 
         <div className="flex gap-2 border-t border-line pt-6">
@@ -98,7 +147,7 @@ export default function QrCodeEditForm({ qrCode, onSave, onCancel, saving }: QrC
         <div className="rounded-[20px] border border-line bg-surface p-5">
           <div className="rounded-2xl bg-paper p-6">
             <div className="qr-tile mx-auto w-full max-w-[180px] p-2.5 lg:max-w-[240px]" style={{ background: bg }}>
-              <QrCode value={preview} foreground={fg} background={bg} />
+              <QrCode value={preview} foreground={fg} background={bg} logo={logo} />
             </div>
           </div>
           {qrCode.isDynamic && (
@@ -116,7 +165,7 @@ export default function QrCodeEditForm({ qrCode, onSave, onCancel, saving }: QrC
               </div>
             </dl>
           )}
-          <QrActions value={preview} foreground={fg} background={bg} name={title} className="mt-5" />
+          <QrActions value={preview} foreground={fg} background={bg} name={title} logo={logo} className="mt-5" />
         </div>
       </aside>
     </div>

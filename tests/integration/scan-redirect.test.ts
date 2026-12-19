@@ -74,6 +74,28 @@ describe.skipIf(!hasDb)("dynamic code redirect", () => {
     expect(await res.text()).toContain("This code isn't active");
   });
 
+  it("shows a notice for a paused code and doesn't count the scan", async () => {
+    await db.update(qrCodes).set({ paused: true }).where(eq(qrCodes.id, id));
+    const res = await scan("abc12345");
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain("This code is paused");
+    expect(await countOf(id)).toBe(0);
+  });
+
+  it("stops after the end date, and works before it", async () => {
+    await db.update(qrCodes).set({ expiresAt: new Date(Date.now() + 60_000) }).where(eq(qrCodes.id, id));
+    expect((await scan("abc12345")).status).toBe(307);
+    await db.update(qrCodes).set({ expiresAt: new Date(Date.now() - 60_000) }).where(eq(qrCodes.id, id));
+    const res = await scan("abc12345");
+    expect(await res.text()).toContain("This code has ended");
+    expect(await countOf(id)).toBe(1);
+  });
+
+  it("applies pause to link previews too", async () => {
+    await db.update(qrCodes).set({ paused: true }).where(eq(qrCodes.id, id));
+    expect((await scan("abc12345", { "user-agent": "WhatsApp/2.23.20" })).status).toBe(404);
+  });
+
   it("never redirects to a non-web address", async () => {
     await db.update(qrCodes).set({ targetUrl: "javascript:alert(1)" }).where(eq(qrCodes.id, id));
     expect((await scan("abc12345")).status).toBe(404);

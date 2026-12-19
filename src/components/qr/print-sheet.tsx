@@ -28,7 +28,7 @@ export function PrintSheet({ code }: { code: QRCode }) {
 
   const qr = (size: string) => (
     <div style={{ width: size, height: size, background: code.backgroundColor }} className="p-[2mm]">
-      <QrCode value={value} foreground={code.foregroundColor} background={code.backgroundColor} className="rounded-none" label="" />
+      <QrCode value={value} foreground={code.foregroundColor} background={code.backgroundColor} logo={code.logo} className="rounded-none" label="" />
     </div>
   );
 

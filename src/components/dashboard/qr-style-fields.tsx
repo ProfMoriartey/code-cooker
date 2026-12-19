@@ -1,6 +1,7 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
+import { ImageField } from "~/components/dashboard/image-field";
 import { ColorPickerInput } from "~/components/ui/color-picker-input";
 import { qrPresets, scanWarning } from "~/lib/color";
 import { cn } from "~/lib/utils";
@@ -10,9 +11,12 @@ interface QrStyleFieldsProps {
   background: string;
   onForeground: (c: string) => void;
   onBackground: (c: string) => void;
+  /** Leave out to hide the logo picker. */
+  logo?: string | null;
+  onLogo?: (logo: string | null) => void;
 }
 
-export function QrStyleFields({ foreground, background, onForeground, onBackground }: QrStyleFieldsProps) {
+export function QrStyleFields({ foreground, background, onForeground, onBackground, logo, onLogo }: QrStyleFieldsProps) {
   const warning = scanWarning(foreground, background);
   return (
     <div className="flex flex-col gap-4">
@@ -54,6 +58,18 @@ export function QrStyleFields({ foreground, background, onForeground, onBackgrou
           <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden="true" />
           {warning}
         </p>
+      )}
+      {onLogo && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Logo in the middle</span>
+          <ImageField
+            value={logo ?? null}
+            onChange={onLogo}
+            maxPx={256}
+            addLabel="Add logo"
+            hint="Optional. A simple logo works best. Codes with a logo use stronger error correction so they still scan; test one before printing."
+          />
+        </div>
       )}
     </div>
   );

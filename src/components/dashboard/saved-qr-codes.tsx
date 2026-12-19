@@ -7,7 +7,7 @@ import { updateQrCode } from "~/app/actions/qr-codes";
 import DeleteConfirmationModal from "~/components/dashboard/delete-confirmation-modal";
 import { PageHeader } from "~/components/dashboard/page-header";
 import { useOrigin } from "~/components/origin-context";
-import QrCodeCard, { describeContent, qrName, qrValue } from "~/components/dashboard/qr-code-card";
+import QrCodeCard, { codeStatus, describeContent, qrName, qrValue } from "~/components/dashboard/qr-code-card";
 import QrCodeEditForm from "~/components/dashboard/qr-code-edit-form";
 import { QrActions, QrCode } from "~/components/qr/qr-code";
 import FeedbackDisplay from "~/components/shared/feedback-display";
@@ -185,14 +185,20 @@ export function SavedQrCodes({ initialCodes }: { initialCodes: QRCode[] }) {
           <DialogHeader>
             <DialogTitle>{qrName(viewing?.title)}</DialogTitle>
             <DialogDescription>
-              {viewing?.isDynamic ? "Dynamic code" : "Static code"}
+              {!viewing?.isDynamic
+                ? "Static code"
+                : codeStatus(viewing) === "Live"
+                  ? viewing.expiresAt
+                    ? `Dynamic code, ends ${new Date(viewing.expiresAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`
+                    : "Dynamic code"
+                  : `Dynamic code, ${codeStatus(viewing).toLowerCase()}. Scans show a notice instead of redirecting.`}
             </DialogDescription>
           </DialogHeader>
           {viewing && (
             <div className="flex flex-col gap-5">
               <div className="rounded-2xl bg-paper p-6">
                 <div className="qr-tile mx-auto w-full max-w-[240px] p-2.5" style={{ background: viewing.backgroundColor }}>
-                  <QrCode value={qrValue(viewing, origin)} foreground={viewing.foregroundColor} background={viewing.backgroundColor} />
+                  <QrCode value={qrValue(viewing, origin)} foreground={viewing.foregroundColor} background={viewing.backgroundColor} logo={viewing.logo} />
                 </div>
               </div>
               {viewing.isDynamic ? (
@@ -225,6 +231,7 @@ export function SavedQrCodes({ initialCodes }: { initialCodes: QRCode[] }) {
                 value={qrValue(viewing, origin)}
                 foreground={viewing.foregroundColor}
                 background={viewing.backgroundColor}
+                logo={viewing.logo}
                 name={viewing.title}
               />
             </div>

@@ -22,6 +22,7 @@ interface CreateStaticQrCodeInput {
   title: string | null;
   foregroundColor: string;
   backgroundColor: string;
+  logo?: string | null;
 }
 
 interface CreateDynamicQrCodeInput {
@@ -29,6 +30,7 @@ interface CreateDynamicQrCodeInput {
   targetUrl: string;
   foregroundColor: string;
   backgroundColor: string;
+  logo?: string | null;
 }
 
 const generateShortCode = customAlphabet('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', 8);
@@ -49,6 +51,7 @@ export async function createQrCode(input: CreateStaticQrCodeInput) {
       title: v.title,
       foregroundColor: v.foregroundColor,
       backgroundColor: v.backgroundColor,
+      logo: v.logo ?? null,
       isDynamic: false,
       shortCode: null,
       targetUrl: null,
@@ -87,6 +90,7 @@ export async function createDynamicQrCode(input: CreateDynamicQrCodeInput) {
       title: v.title,
       foregroundColor: v.foregroundColor,
       backgroundColor: v.backgroundColor,
+      logo: v.logo ?? null,
       isDynamic: true,
       shortCode: shortCode,
       targetUrl: v.targetUrl,
@@ -166,11 +170,14 @@ export async function updateQrCode(updatedQrCode: QRCode) {
       backgroundColor: v.backgroundColor,
       updatedAt: new Date(),
     };
+    if (v.logo !== undefined) changes.logo = v.logo;
 
     if (existing.isDynamic) {
       const target = webUrl.safeParse(v.targetUrl ?? "");
       if (!target.success) return { success: false, message: firstIssue(target.error) };
       changes.targetUrl = target.data;
+      if (v.paused !== undefined) changes.paused = v.paused;
+      if (v.expiresAt !== undefined) changes.expiresAt = v.expiresAt;
     } else {
       if (!v.data) return { success: false, message: "Add something for the code to hold." };
       changes.data = v.data;

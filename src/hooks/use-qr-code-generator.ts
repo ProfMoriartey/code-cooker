@@ -32,6 +32,7 @@ export function useQrCodeGenerator() {
       const fgColor = formData.get("foregroundColor") as string;
       const bgColor = formData.get("backgroundColor") as string;
       const isDynamic = formData.get("isDynamic") === "true";
+      const logo = (formData.get("logo") as string | null) ?? null;
 
       if (status !== "authenticated" || !session?.user?.id) {
         setFeedbackMessage(
@@ -65,6 +66,7 @@ export function useQrCodeGenerator() {
             targetUrl: targetUrl, // Use the formatted targetUrl
             foregroundColor: fgColor,
             backgroundColor: bgColor,
+            logo,
           });
 
           if (result.success && result.qrCode) {
@@ -117,6 +119,7 @@ export function useQrCodeGenerator() {
             title: title,
             backgroundColor: bgColor,
             foregroundColor: fgColor,
+            logo,
           });
 
           if (result.success && result.qrCode) {
